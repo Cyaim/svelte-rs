@@ -18,6 +18,11 @@
 //!
 //! 深链接收即由此闭环:OS 以 `myapp://…` 启动第二个进程 → argv 转发给主
 //! 实例 → `set_on_second_instance` 回调拿到 URL。
+//!
+//! 已知限制(记录在案,非隐患):argv 里的参数**自身含换行**会被按行拆散
+//! (转发协议按 `\n` 分隔;深链 URL 与常规参数不含换行);转发通道 accept
+//! 是串行的,单条恶意慢连接最多按 2s 读超时拖慢**后续二启转发**(仅
+//! localhost 面,主应用不受影响)。
 
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -62,6 +67,12 @@ fn port_of(app_id: &str) -> u16 {
 ///
 /// `app_id` 用反域名式唯一串(如 `"com.example.myapp"`)。在 `run_app` 之前调。
 pub fn ensure_single_instance(app_id: &str) -> bool {
+    // 幂等护栏:本进程已是主实例时再调,bind 必失败 → 会连到**自己的**
+    // listener 把自家 argv 当"二启"转发 + 返回 false(调用方误退出=自杀)。
+    // 先查标记直接短路
+    if IS_PRIMARY.load(Ordering::Relaxed) {
+        return true;
+    }
     let port = port_of(app_id);
     match TcpListener::bind(("127.0.0.1", port)) {
         Ok(listener) => {
@@ -140,18 +151,18 @@ pub(crate) fn set_wake_proxy(proxy: winit::event_loop::EventLoopProxy<crate::Use
     *WAKE_PROXY.lock().expect("waker 锁 poisoned") = Some(proxy);
 }
 
-/// 二启消息泵(`about_to_wait` 批末调;clone 出回调再调)
+/// 二启消息泵(`about_to_wait` 批末调)。**先整批取出再按序派发**(FIFO:
+/// 连续两次深链点击须按点击序到达;逐条 pop 是 LIFO 会颠倒)。
+/// 出锁再调回调——回调里可能再挂回调/触发新二启
 pub(crate) fn pump_second_instance() {
-    loop {
-        let Some(args) = SECOND_INSTANCE_ARGS
-            .lock()
-            .expect("二启队列锁 poisoned")
-            .pop()
-        else {
-            return;
-        };
-        let cb = ON_SECOND.with(|s| s.borrow().clone());
-        if let Some(cb) = cb {
+    let batch: Vec<Vec<String>> =
+        std::mem::take(&mut *SECOND_INSTANCE_ARGS.lock().expect("二启队列锁 poisoned"));
+    if batch.is_empty() {
+        return;
+    }
+    let cb = ON_SECOND.with(|s| s.borrow().clone());
+    if let Some(cb) = cb {
+        for args in batch {
             cb(args);
         }
     }
@@ -224,7 +235,8 @@ pub fn set_as_default_protocol_client(scheme: &str) -> bool {
 ///
 /// panic 时把「载荷 + 源码位置 + 回溯」写进 `crash_dir/crash-{unix 秒}.log`
 /// (目录不存在自动建),然后照常走原有 panic 输出(链式,不吞)。
-/// 建议 main 顶部调;重复调用后设胜。
+/// 建议 main 顶部调**一次**——重复调用会链式叠加(每层各写一份报告),
+/// 不是"后设胜"。
 pub fn install_panic_hook(crash_dir: impl Into<PathBuf>) {
     let dir: PathBuf = crash_dir.into();
     let prev = std::panic::take_hook();
@@ -258,10 +270,15 @@ pub fn install_panic_hook(crash_dir: impl Into<PathBuf>) {
 mod tests {
     use super::*;
 
+    /// 动全局二启队列的测试共用一把串行锁——`pump_second_instance` 整批
+    /// `mem::take`,并行跑会互偷条目(flaky)
+    static TEST_SEQ: Mutex<()> = Mutex::new(());
+
     /// 单实例端到端(同进程模拟两侧):主实例 bind + 二启 forward →
     /// 参数带 app id 校验入队;无关连接(错魔数)不入队不应答
     #[test]
     fn single_instance_forwards_args_and_rejects_strangers() {
+        let _seq = TEST_SEQ.lock().unwrap();
         // 不走 ensure_single_instance(它读真 argv、起全局线程),
         // 手工搭同款管道钉协议本身
         let listener = TcpListener::bind(("127.0.0.1", 0)).expect("应能绑定");
@@ -298,6 +315,45 @@ mod tests {
         assert!(q.is_empty(), "无关连接不应入队");
         drop(q);
         assert_eq!(args, vec!["myapp://deep/link", "--flag"]);
+    }
+
+    /// F1 回归:多条二启消息按 **FIFO** 派发(逐条 pop 是 LIFO,连续两次
+    /// 深链点击会颠倒)——逐行复核 #80 时发现
+    #[test]
+    fn second_instance_pump_is_fifo() {
+        let _seq = TEST_SEQ.lock().unwrap();
+        SECOND_INSTANCE_ARGS
+            .lock()
+            .unwrap()
+            .extend([vec!["第一".to_string()], vec!["第二".to_string()]]);
+        let seen = std::rc::Rc::new(std::cell::RefCell::new(Vec::new()));
+        {
+            let seen = seen.clone();
+            set_on_second_instance(move |args| seen.borrow_mut().push(args[0].clone()));
+        }
+        pump_second_instance();
+        ON_SECOND.with(|s| *s.borrow_mut() = None); // 摘回调,别漏到别的测试
+        assert_eq!(*seen.borrow(), ["第一", "第二"], "二启派发必须按到达序");
+    }
+
+    /// F2 回归:主实例重复调用 `ensure_single_instance` 幂等返回 true——
+    /// 修前会连到自己的 listener,把自家 argv 当二启转发并返回 false
+    /// (调用方误退出 = 自杀)。逐行复核 #80 时发现
+    #[test]
+    fn ensure_single_instance_is_idempotent_for_primary() {
+        let _seq = TEST_SEQ.lock().unwrap();
+        // 唯一 id,避免与机器上其它进程/测试撞端口
+        let id = format!("sv-test-idem-{}", std::process::id());
+        assert!(ensure_single_instance(&id), "首调应成为主实例");
+        assert!(
+            ensure_single_instance(&id),
+            "再调应幂等 true,而不是自转发后 false"
+        );
+        // 幂等路径不产生伪"二启"
+        assert!(
+            SECOND_INSTANCE_ARGS.lock().unwrap().is_empty(),
+            "重复调用不应把自家 argv 当二启入队"
+        );
     }
 
     /// 端口哈希:确定性 + 落在动态段
