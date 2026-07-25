@@ -790,6 +790,10 @@ impl Cg<'_> {
         // 用户自己的指针回调(有 :hover 时与内部状态接线合成,避免互相覆盖)
         let user_enter = attrs.iter().find(|a| a.name == "onpointerenter");
         let user_leave = attrs.iter().find(|a| a.name == "onpointerleave");
+        // onpointerdown/onpointerup 同理:sv-ui 只有一个 pointer_down/up 槽,`:active`
+        // 也用它记按压态,故有 :active 时须与用户回调合成一次设入(避免互相覆盖)
+        let user_down = attrs.iter().find(|a| a.name == "onpointerdown");
+        let user_up = attrs.iter().find(|a| a.name == "onpointerup");
         // 焦点回调同理:sv-ui 只有一个 focus_change 槽,`:focus` 与
         // onfocus/onblur 必须合成一次设入
         let user_focus_attr = attrs.iter().find(|a| a.name == "onfocus");
@@ -853,8 +857,12 @@ impl Cg<'_> {
             } else {
                 TokenStream::new()
             };
+            // 各侧**单独**套 with_captured_plain(与下方 :active 的 ac_wiring 同款):
+            // 用户 enter/leave 回调若各捕获同一非 Copy plain,须**各得一份**克隆份,
+            // 否则第二侧争第一侧已 move 走的值(E0382)。`__hv` 是 signal(Copy)可两侧
+            // 共享。纯 :hover(无用户回调)退回 `move || __hv.set(..)` 简形,不添噪。
             let wiring = if has_hover {
-                let enter_bind = match user_enter {
+                let enter = match user_enter {
                     Some(a) => {
                         let AttrValue::Expr(e) = &a.value else {
                             return Err(CompileError::at_offset(
@@ -864,11 +872,17 @@ impl Cg<'_> {
                             ));
                         };
                         let x = self.expr(e, scope, true)?;
-                        quote! { let __ue = #x; }
+                        self.with_captured_plain(
+                            quote! {
+                                let __ue = #x;
+                                __doc.set_on_pointer_enter(#el, move || { __hv.set(true); __ue(); });
+                            },
+                            scope,
+                        )
                     }
-                    None => quote! { let __ue = || {}; },
+                    None => quote! { __doc.set_on_pointer_enter(#el, move || __hv.set(true)); },
                 };
-                let leave_bind = match user_leave {
+                let leave = match user_leave {
                     Some(a) => {
                         let AttrValue::Expr(e) = &a.value else {
                             return Err(CompileError::at_offset(
@@ -878,16 +892,17 @@ impl Cg<'_> {
                             ));
                         };
                         let x = self.expr(e, scope, true)?;
-                        quote! { let __ul = #x; }
+                        self.with_captured_plain(
+                            quote! {
+                                let __ul = #x;
+                                __doc.set_on_pointer_leave(#el, move || { __hv.set(false); __ul(); });
+                            },
+                            scope,
+                        )
                     }
-                    None => quote! { let __ul = || {}; },
+                    None => quote! { __doc.set_on_pointer_leave(#el, move || __hv.set(false)); },
                 };
-                quote! {
-                    #enter_bind
-                    #leave_bind
-                    __doc.set_on_pointer_enter(#el, move || { __hv.set(true); __ue(); });
-                    __doc.set_on_pointer_leave(#el, move || { __hv.set(false); __ul(); });
-                }
+                quote! { #enter #leave }
             } else {
                 TokenStream::new()
             };
@@ -919,11 +934,55 @@ impl Cg<'_> {
             } else {
                 TokenStream::new()
             };
+            // :active 记按压态;用户 onpointerdown/up 若在同元素,合成进同一设入
+            // (与 :hover 的 __ue/__ul 同款,避免后设覆盖先设)。**仅在用户确有该侧
+            // 回调时才合成**——纯 :active(无用户回调)保持原简形,不给生成代码添噪。
+            // 各侧**单独**套 with_captured_plain:合成闭包里的用户回调(__ud/__uu)
+            // 若捕获非 Copy 的 plain,down 与 up 需**各自**一份克隆份,否则第二侧
+            // 争第一侧已 move 走的值(E0382)。`__ac` 是生成 signal(Copy,非 plain),
+            // 不被克隆、两侧共享无碍。
             let ac_wiring = if has_active {
-                quote! {
-                    __doc.set_on_pointer_down(#el, move || __ac.set(true));
-                    __doc.set_on_pointer_up(#el, move || __ac.set(false));
-                }
+                let down = match user_down {
+                    Some(a) => {
+                        let AttrValue::Expr(e) = &a.value else {
+                            return Err(CompileError::at_offset(
+                                self.source,
+                                a.offset,
+                                "事件处理器应为 {闭包表达式}",
+                            ));
+                        };
+                        let x = self.expr(e, scope, true)?;
+                        self.with_captured_plain(
+                            quote! {
+                                let __ud = #x;
+                                __doc.set_on_pointer_down(#el, move || { __ac.set(true); __ud(); });
+                            },
+                            scope,
+                        )
+                    }
+                    None => quote! { __doc.set_on_pointer_down(#el, move || __ac.set(true)); },
+                };
+                let up = match user_up {
+                    Some(a) => {
+                        let AttrValue::Expr(e) = &a.value else {
+                            return Err(CompileError::at_offset(
+                                self.source,
+                                a.offset,
+                                "事件处理器应为 {闭包表达式}",
+                            ));
+                        };
+                        let x = self.expr(e, scope, true)?;
+                        self.with_captured_plain(
+                            quote! {
+                                let __uu = #x;
+                                __doc.set_on_pointer_up(#el, move || { __ac.set(false); __uu(); });
+                            },
+                            scope,
+                        )
+                    }
+                    None => quote! { __doc.set_on_pointer_up(#el, move || __ac.set(false)); },
+                };
+                quote! { #down #up }
             } else {
                 TokenStream::new()
             };
@@ -1018,6 +1077,29 @@ impl Cg<'_> {
                             quote! { set_on_pointer_enter }
                         } else {
                             quote! { set_on_pointer_leave }
+                        };
+                        let call = quote! { __doc.#setter(#el, #handler); };
+                        ts.extend(self.with_captured_plain(call, scope));
+                    }
+                    AttrValue::Str { .. } => {
+                        return Err(CompileError::at_offset(
+                            self.source,
+                            attr.offset,
+                            "事件处理器应为 {闭包表达式}",
+                        ));
+                    }
+                },
+                // onpointerdown/onpointerup:指针按下/抬起回调(签名 ||)。有 :active
+                // 时已在上方 ac_wiring 合成(记按压态 + 调用户回调);否则此处直接设。
+                // **禁用节点不触发**(pointer_down/up handler getter 收口,与 click 同门)。
+                "onpointerdown" | "onpointerup" if has_active => {}
+                "onpointerdown" | "onpointerup" => match &attr.value {
+                    AttrValue::Expr(e) => {
+                        let handler = self.expr(e, scope, true)?;
+                        let setter = if attr.name == "onpointerdown" {
+                            quote! { set_on_pointer_down }
+                        } else {
+                            quote! { set_on_pointer_up }
                         };
                         let call = quote! { __doc.#setter(#el, #handler); };
                         ts.extend(self.with_captured_plain(call, scope));
@@ -1358,7 +1440,10 @@ impl Cg<'_> {
                         "onclick"
                             | "onpointerenter"
                             | "onpointerleave"
+                            | "onpointerdown"
+                            | "onpointerup"
                             | "onkeydown"
+                            | "onkeyup"
                             | "onfocus"
                             | "onblur"
                             | "oninput"
@@ -1372,7 +1457,7 @@ impl Cg<'_> {
                         self.source,
                         attr.offset,
                         format!(
-                            "v0 事件支持 onclick/onpointerenter/onpointerleave/onpointermove/onkeydown/onfocus/onblur/oninput/onsubmit/onscroll/oncontextmenu,收到 `{name}`"
+                            "v0 事件支持 onclick/onpointerenter/onpointerleave/onpointerdown/onpointerup/onpointermove/onkeydown/onkeyup/onfocus/onblur/oninput/onsubmit/onscroll/oncontextmenu,收到 `{name}`"
                         ),
                     ));
                 }

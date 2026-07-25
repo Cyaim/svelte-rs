@@ -141,7 +141,7 @@ API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
 |---|---|---|
 | `click` | ✅ `onclick` | 命中 + `set_on_click`;键盘 Enter/Space 也走激活段触发 |
 | `contextmenu` | ✅ `oncontextmenu` | **本轮**:shell `MouseButton::Right` 命中派发,回调带逻辑 `(x,y)` |
-| `mousedown`/`mouseup` | 🟨 内部 | 有 `on_pointer_down/up`(sv-ui),但**只内部接 `:active`/按压**,无 `onpointerdown/up`/`onmousedown/up` 模板属性 |
+| `mousedown`/`mouseup` | ✅ 经 `onpointerdown`/`onpointerup` | **2026-07-25 落地**(推进本报告 §3 事件面 #2):`on_pointer_down/up`(sv-ui)原只内部接 `:active`,此轮 codegen 暴露为模板属性,与 `:active` **合成一次设入**;无 `onmousedown/up` 别名(Pointer Events 取代 Mouse Events) |
 | `mouseenter`/`mouseleave` | ✅ 经 `onpointerenter`/`onpointerleave` | shell `update_hover` 派发;Pointer Events 取代 Mouse Events(现代做法) |
 | `mousemove` | ✅ 经 `onpointermove` | **本轮**:shell `CursorMoved` 命中派发,逻辑坐标 |
 | `mouseover`/`mouseout` | ❌ | 与 enter/leave 的区别是冒泡+子元素进出重触发;桌面场景通常 enter/leave 已够 |
@@ -155,7 +155,7 @@ API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
 |---|---|---|
 | `pointerenter`/`pointerleave` | ✅ `onpointerenter`/`onpointerleave` | 见上 |
 | `pointermove` | ✅ `onpointermove` | 本轮 |
-| `pointerdown`/`pointerup` | 🟨 内部(`:active`),无模板属性 | 同 mousedown/up |
+| `pointerdown`/`pointerup` | ✅ `onpointerdown`/`onpointerup` | **2026-07-25 落地**:见 §2.1 mousedown/up;与 `:active` 合成,禁用门同点击。`onpointerup` 挂 shell `self.pressed`(按下目标),需与按下成对 |
 | `pointerover`/`pointerout` | ❌ | 同 mouseover/out |
 | `pointercancel` | ❌ | 无触屏/笔,暂无来源 |
 | `gotpointercapture`/`lostpointercapture` | ❌ | 无显式指针捕获 API(拖动靠 shell `drag_input`/`drag_scroll` 内部状态实现"跟手",不暴露捕获事件) |
@@ -242,9 +242,9 @@ API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
 可点击/悬停/获焦/滚动的交互控件，右键与自定义拖拽（pointermove）本轮补上。
 
 **建议补的顺序**(按"手写桌面应用"痛感):
-1. **OS 文件拖入**(`DroppedFile/HoveredFile`,winit 已给,转发 + 一个 `ondrop`-类回调)——桌面刚需，成本低。
-2. **`onpointerdown`/`onpointerup` 模板属性**（内部已有回调，只差暴露）——手写拖拽/长按的基础。
-3. **`onwheel` 原始滚轮**（缩放/自定义滚动手势）+ **`ondblclick`**（双击语义已有计数，暴露即可）。
+1. **OS 文件拖入**(`DroppedFile/HoveredFile`,winit 已给)——桌面刚需。**⚠ 补时注意**:winit 的 `DroppedFile` **不带光标坐标**(窗口级事件),无法直接命中到具体节点;要么做**窗口级** drop 回调,要么用最近一次 hover 位置近似命中——不是"转发即可"的纯工程活,是本清单里唯一有平台能力坑的一项。
+2. ✅ **~~`onpointerdown`/`onpointerup` 模板属性~~**(2026-07-25 落地)——内部回调本已有,此轮 codegen 暴露 + 与 `:active` 合成一次设入;手写拖拽/长按的按下-抬起对。守卫见 open-issues。
+3. **`onwheel` 原始滚轮**（缩放/自定义滚动手势）+ **`ondblclick`**（双击语义已有计数,暴露即可）——**下一步优先**(2 已完,3 无平台坑,比 1 更顺手)。
 4. 元素间拖放协议（dataTransfer）、触屏——有前置（拖放设计 / 触屏设备），排后。
 
 ### Electron 面:最大缺口是原生桌面集成

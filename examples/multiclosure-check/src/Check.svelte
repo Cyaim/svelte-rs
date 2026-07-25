@@ -45,4 +45,28 @@ let items = $state(vec![String::from("a")]);
             let _keep = label.len();
             let _ = (doc, id);
         }}></view>
+
+  <!-- onpointerdown/up 直设路径(无 :active,走 with_captured_plain):同级两个
+       move 处理器各按值捕获非 Copy 的 label,修复前第二个 E0382。 -->
+  <view onpointerdown={|| { let _ = label.len(); }}
+        onpointerup={|| { let _ = label.len(); }}></view>
+
+  <!-- onpointerdown/up 与 :active 合成路径:合成闭包 `move || { __ac.set(true);
+       __ud(); }` 里 __ud/__uu 各按值吞 label,与同块的 bind_style/aria 争所有权
+       —— 借用安全靠外层捕获份,本段真编译即证。 -->
+  <view class="p" aria-label={label}
+        onpointerdown={|| { let _ = label.len(); }}
+        onpointerup={|| { let _ = label.len(); }}></view>
+
+  <!-- 孪生路径核对::hover 与 onpointerenter/leave 的合成(__ue/__ul)同构于
+       :active + onpointerdown/up —— 两个 move handler 各吞非 Copy 的 label,
+       同样需各自捕获份。本段真编译即证孪生路径也不 E0382。 -->
+  <view class="h" aria-label={label}
+        onpointerenter={|| { let _ = label.len(); }}
+        onpointerleave={|| { let _ = label.len(); }}></view>
 </view>
+
+<style>
+  .p:active { opacity: 0.5; }
+  .h:hover { opacity: 0.5; }
+</style>

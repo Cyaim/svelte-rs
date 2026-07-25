@@ -693,6 +693,52 @@ let at = $state((0.0f32, 0.0f32));
     }
 
     #[test]
+    fn onpointerdown_onpointerup_compile() {
+        // 指针按下/抬起回调 || → set_on_pointer_down / set_on_pointer_up(无 :active)
+        let src = r#"<script>
+let n = $state(0);
+</script>
+<view>
+  <view onpointerdown={|| n += 1} onpointerup={|| n -= 1}></view>
+</view>
+"#;
+        let code = compile(src, "c").expect("应编译成功");
+        assert!(
+            code.contains("set_on_pointer_down") && code.contains("set_on_pointer_up"),
+            "onpointerdown/up 应落地为 set_on_pointer_down/up:\n{code}"
+        );
+        syn::parse_file(&code).unwrap();
+    }
+
+    #[test]
+    fn onpointerdown_composes_with_active_pseudo() {
+        // 同元素既有 :active 又有 onpointerdown:合成一次设入(既记按压态又调用户回调),
+        // 不应各设一次互相覆盖。产物里 set_on_pointer_down 只出现一次。
+        let src = r#"<script>
+let n = $state(0);
+</script>
+<view>
+  <view class="b" onpointerdown={|| n += 1}></view>
+</view>
+<style>
+  .b:active { opacity: 0.5; }
+</style>
+"#;
+        let code = compile(src, "c").expect("应编译成功");
+        assert_eq!(
+            code.matches("set_on_pointer_down").count(),
+            1,
+            ":active 与 onpointerdown 应合成一次设入(仅一处 set_on_pointer_down):\n{code}"
+        );
+        // 合成设入里应同时含按压态标志与用户回调
+        assert!(
+            code.contains("__ac") && code.contains("__ud"),
+            "合成后应同时写 :active 标志(__ac)与用户回调(__ud):\n{code}"
+        );
+        syn::parse_file(&code).unwrap();
+    }
+
+    #[test]
     fn sfc_overflow_and_scroll_bindings_compile() {
         let src = r#"<script>
 let y = $state(0.0f32);

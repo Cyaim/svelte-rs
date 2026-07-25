@@ -75,6 +75,27 @@
   (拖动期间也照常发);codegen `onpointermove={|x, y| …}`。守卫:
   `pointer_move_handler_carries_pos_and_survives_disabled`(sv-ui)+
   `onpointermove_compiles`(sv-compiler)。启用自定义拖拽/滑块/画布跟随。
+- **~~`onpointerdown`/`onpointerup` 模板属性~~** ✅ 2026-07-25(推进报告 29 §3 事件面 #2):
+  sv-ui 侧 `set_on_pointer_down/up`+`pointer_down/up_handler`(禁用门,同点击)与 shell
+  按下/抬起派发**本就存在**(原为 `:active` 内部接线),此轮只在 codegen 暴露为模板属性。
+  与 `:active` 共存靠**合成一次设入**(照 `:hover`↔`onpointerenter/leave` 的 `__ue/__ul`
+  范式):同元素既有 `:active` 又有 `onpointerdown` 时,`set_on_pointer_down` 只发一次,
+  闭包里先记按压态 `__ac` 再调用户回调 `__ud`;纯 `:active`(无用户回调)保持原简形,
+  生成代码零变化(wide golden 逐字节不变)。无 sv-ui 改动、ViewNode 不增重。守卫:
+  `onpointerdown_onpointerup_compile` + `onpointerdown_composes_with_active_pseudo`
+  (sv-compiler)。启用手写拖拽/长按的按下-抬起对。**注意**:shell 的抬起派发挂在
+  `self.pressed`(按下命中的节点)上,故 `onpointerup` 需与 `onpointerdown` 或 `:active`
+  成对(在按下目标上于抬起时触发,松开位置移出也照发——与 `:active` 松开语义一致)。
+  - **⚠ 方法论点**:合成路径首版 `syn::parse` 金样全绿,却被 `multiclosure-check`
+    真编译逮出 **E0382**——合成块里 `__ud`/`__uu` 各 move 同一非 Copy plain(如 String),
+    只有一份块级克隆份不够。修法:每侧单独套 `with_captured_plain`(各得克隆份;`__ac`
+    是 Copy signal 两侧共享)。**顺带发现并修了孪生 bug**:`:hover`↔`onpointerenter/leave`
+    的 `__ue/__ul` 合成同构、同样只有块级共享份——`:hover` + onpointerenter 捕获 String
+    在真实代码里更常见,原先必踩。两处一并改为逐侧捕获,`multiclosure.svelte`(Check)
+    加了 `:active`+`:hover` × pointerdown/up/enter/leave × 捕 label 的真编译守卫;纯
+    伪类(无用户回调)退简形 `move || __hv.set(..)`,wide 金样 -36/+4(等价简化,已逐段核)。
+    **教训重申**:事件/绑定的 codegen 改动,金样 `syn::parse` 只保语法,借用安全必须过
+    `multiclosure-check` 真编译——这次又验证了一遍。
 - **⚠ ViewNode 冷处理器该 Box 化了**(2026-07-24 达临界):事件面扩张让 ViewNode 到
   464B(预算从 448 上调)。稀有 `on_*`(enter/down/up/leave/scroll/context_menu/
   pointer_move/key/focus_change)都是每节点 16B 却绝大多数为 None——**再加处理器前**

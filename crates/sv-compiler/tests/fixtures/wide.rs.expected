@@ -93,24 +93,8 @@ pub fn wide(doc: &::sv_ui::Doc, parent: ::sv_ui::ViewId) {
                         }
                     },
                 );
-                let __ue = || {};
-                let __ul = || {};
-                __doc
-                    .set_on_pointer_enter(
-                        __el3,
-                        move || {
-                            __hv.set(true);
-                            __ue();
-                        },
-                    );
-                __doc
-                    .set_on_pointer_leave(
-                        __el3,
-                        move || {
-                            __hv.set(false);
-                            __ul();
-                        },
-                    );
+                __doc.set_on_pointer_enter(__el3, move || __hv.set(true));
+                __doc.set_on_pointer_leave(__el3, move || __hv.set(false));
                 __doc.set_on_pointer_down(__el3, move || __ac.set(true));
                 __doc.set_on_pointer_up(__el3, move || __ac.set(false));
                 __doc.set_focusable(__el3, true);
@@ -172,24 +156,8 @@ pub fn wide(doc: &::sv_ui::Doc, parent: ::sv_ui::ViewId) {
                         }
                     },
                 );
-                let __ue = || {};
-                let __ul = || {};
-                __doc
-                    .set_on_pointer_enter(
-                        __el4,
-                        move || {
-                            __hv.set(true);
-                            __ue();
-                        },
-                    );
-                __doc
-                    .set_on_pointer_leave(
-                        __el4,
-                        move || {
-                            __hv.set(false);
-                            __ul();
-                        },
-                    );
+                __doc.set_on_pointer_enter(__el4, move || __hv.set(true));
+                __doc.set_on_pointer_leave(__el4, move || __hv.set(false));
                 __doc.set_on_pointer_down(__el4, move || __ac.set(true));
                 __doc.set_on_pointer_up(__el4, move || __ac.set(false));
                 __doc.set_focusable(__el4, true);
