@@ -158,3 +158,69 @@ pub fn reveal_in_folder(path: &Path) -> bool {
         }
     }
 }
+
+#[cfg(feature = "clipboard-image")]
+thread_local! {
+    /// 图片剪贴板的懒建 arboard 实例(与编辑内核的文本剪贴板实例分开——
+    /// 那个被 move 进 sv-ui 的 clipboard 槽,拿不回来;arboard 允许多实例)
+    static IMAGE_CLIPBOARD: std::cell::RefCell<Option<arboard::Clipboard>> =
+        const { std::cell::RefCell::new(None) };
+}
+
+#[cfg(feature = "clipboard-image")]
+fn with_image_clipboard<T>(f: impl FnOnce(&mut arboard::Clipboard) -> T) -> Option<T> {
+    IMAGE_CLIPBOARD.with(|c| {
+        let mut c = c.borrow_mut();
+        if c.is_none() {
+            *c = arboard::Clipboard::new()
+                .map_err(|e| log::warn!("剪贴板初始化失败:{e}"))
+                .ok();
+        }
+        c.as_mut().map(f)
+    })
+}
+
+/// 读系统剪贴板图片(Electron `clipboard.readImage`)。
+/// 返回 (RGBA8 直通像素, 宽, 高);剪贴板里不是图 / 服务缺失返回 None
+#[cfg(feature = "clipboard-image")]
+pub fn clipboard_image() -> Option<(Vec<u8>, u32, u32)> {
+    with_image_clipboard(|c| {
+        c.get_image()
+            .ok()
+            .map(|img| (img.bytes.into_owned(), img.width as u32, img.height as u32))
+    })
+    .flatten()
+}
+
+/// 写图片进系统剪贴板(Electron `clipboard.writeImage`)。
+/// `rgba` 是 RGBA8 直通像素(长度须 = w×h×4,否则 false + warn)
+#[cfg(feature = "clipboard-image")]
+pub fn set_clipboard_image(rgba: &[u8], w: u32, h: u32) -> bool {
+    if rgba.len() != (w as usize) * (h as usize) * 4 {
+        log::warn!(
+            "图片剪贴板:字节数 {} ≠ {w}×{h}×4,拒绝写入",
+            rgba.len()
+        );
+        return false;
+    }
+    with_image_clipboard(|c| {
+        c.set_image(arboard::ImageData {
+            width: w as usize,
+            height: h as usize,
+            bytes: std::borrow::Cow::Borrowed(rgba),
+        })
+        .map_err(|e| log::warn!("图片剪贴板写入失败:{e}"))
+        .is_ok()
+    })
+    .unwrap_or(false)
+}
+
+#[cfg(all(test, feature = "clipboard-image"))]
+mod clipboard_tests {
+    /// 坏长度在触碰 OS 剪贴板**之前**被拒(headless CI 安全;
+    /// 真回写会覆盖用户剪贴板,不在单测里做)
+    #[test]
+    fn bad_image_length_rejected_before_os() {
+        assert!(!super::set_clipboard_image(&[1, 2, 3], 2, 2));
+    }
+}

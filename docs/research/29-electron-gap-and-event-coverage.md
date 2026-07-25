@@ -109,7 +109,7 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 
 | 能力 | Electron | svelte-rs | 依据 / 补法 |
 |---|---|---|---|
-| 剪贴板 | `clipboard`(文本+图片+HTML) | ✅ **文本**(arboard,懒建、失败静默降级;已接 Ctrl+C/X/V 编辑内核)。**无图片剪贴板**(arboard `default-features=false`) | sv-shell `ShellClipboard`、`clipboard_text()`/`set_clipboard_text()` |
+| 剪贴板 | `clipboard`(文本+图片+HTML) | ✅ **文本**(arboard,已接 Ctrl+C/X/V 编辑内核)+ **图片**(**2026-07-25 落地**,feature `clipboard-image`:`native::clipboard_image()`/`set_clipboard_image(rgba, w, h)`,RGBA8 直通)。HTML 剪贴板无(arboard 不提供) | sv-shell `ShellClipboard` + native.rs |
 | 打开外部链接/文件 | `shell.openExternal/openPath` | ✅ **2026-07-25 落地**(feature `opener`):`native::open_external`(URL/路径)+ `native::reveal_in_folder`(文件管理器定位,= `showItemInFolder`) | sv-shell native.rs |
 | 全局快捷键(无焦点也触发) | `globalShortcut.register` | ✅ **2026-07-25 落地**(feature `global-hotkey`):`hotkey::register_global_hotkey("Ctrl+Shift+K", …)`/`unregister`;win/mac/x11(wayland 平台不支持,false+warn);应用内 `shortcuts` 层照旧并存 | sv-shell hotkey.rs |
 | 多显示器 / 屏幕信息 | `screen.getAllDisplays` | ✅ **2026-07-25 落地**:`WindowCtl::monitors/current_monitor/primary_monitor` → `MonitorInfo`(名/物理尺寸/位置/scale/刷新率) | sv-shell window.rs |
@@ -123,9 +123,9 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 | 能力 | Electron | svelte-rs | 依据 |
 |---|---|---|---|
 | 打包安装器 | electron-builder/forge(nsis/dmg/deb) | 🚧 `examples/showcase` 有 cargo-packager 配置产 nsis/dmg/appimage **未签名**(手动工作流,DESIGN R4) | 无代码签名/公证 |
-| 自动更新 | `autoUpdater` | ❌ 无 | 引 tauri-updater 类方案 |
-| 深链 / 自定义协议 | `protocol`/`setAsDefaultProtocolClient` | ❌ 无 | 平台注册 + winit |
-| 崩溃上报 | `crashReporter` | ❌ 无 | — |
+| 自动更新 | `autoUpdater` | ❌ 无 | 引 tauri-updater 类方案(需更新服务器,外部前置) |
+| 深链 / 自定义协议 | `protocol`/`setAsDefaultProtocolClient` | ✅ **2026-07-25 落地(Windows)**:`app::set_as_default_protocol_client(scheme)` 运行时写 HKCU(与 Electron 同层);接收经**单实例转发**——`ensure_single_instance` + `set_on_second_instance`(= Electron `requestSingleInstanceLock` + `'second-instance'`,std-only TCP 会合,无新依赖)。mac/linux 是安装期产物(warn+false) | sv-shell app.rs;真 TCP 回环测试 |
+| 崩溃上报 | `crashReporter` | ✅ **本地最小面 2026-07-25**:`app::install_panic_hook(dir)`——panic 载荷/位置/回溯落盘 `crash-{ts}.log`,链式不吞原输出;**无上传**(上传需服务端,外部前置) | sv-shell app.rs |
 
 ---
 
@@ -267,8 +267,10 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
    `opener`:notify/open_external/reveal_in_folder)。
 5. ✅ **~~全局快捷键、多显示器信息~~**(全局快捷键 2026-07-25 落地,feature
    `global-hotkey`;多显示器已随 1)。
-6. ~~运行期动态开窗~~(✅ 2026-07-25,`open_window`)、深链/协议、自动更新、
-   代码签名——**清单只剩这后三项**(各有前置:平台注册表/更新服务器/证书)。
+6. ~~运行期动态开窗~~(✅)~~、深链/协议~~(✅ win 运行时注册 + 单实例转发,
+   2026-07-25)、自动更新、代码签名——**清单只剩自动更新与签名两项**
+   (外部前置:更新服务器/证书)。图片剪贴板、崩溃落盘(本地)、单实例
+   同日一并落地(`clipboard-image` feature / `app` 模块)。
 
 **判断**:svelte-rs 距"能替代 Electron 写一个典型桌面工具应用"，**渲染和事件已不是主要
 障碍**（本轮补完多窗体 + 右键 + 指针移动后尤其如此）；**主要障碍是原生桌面集成层的

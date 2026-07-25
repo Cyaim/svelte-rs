@@ -26,6 +26,16 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **应用级服务 `sv_shell::app` + 图片剪贴板(Electron 对标 R7–R9,2026-07-25)**:
+  `ensure_single_instance(app_id)` + `set_on_second_instance`(Electron
+  `requestSingleInstanceLock` + `'second-instance'`;std-only TCP 会合,魔数
+  握手防端口误占,占用降级无锁运行);`set_as_default_protocol_client(scheme)`
+  (深链,Windows 运行时写 HKCU 经系统 reg.exe,零新依赖;二启 argv 含深链
+  URL 自动转发主实例);`install_panic_hook(dir)`(崩溃载荷/位置/回溯落盘,
+  链式不吞;crashReporter 本地最小面,无上传);feature `clipboard-image`
+  (`native::clipboard_image`/`set_clipboard_image`,RGBA8 直通,Electron
+  `clipboard.readImage/writeImage`)。守卫:真 TCP 回环(合法转发/无关连接
+  拒绝)+ panic 落盘 + 端口哈希 + 非法 scheme/坏图长度拒绝。
 - **`ondblclick` + `onwheel` 模板事件(Electron 对标 R5 事件面,2026-07-25)**:
   `ondblclick={|x, y| …}`(双击,逻辑坐标;shell 连击计数上提到每次按下与
   文本选词共用,DOM 序在 click 后;禁用门同点击)、`onwheel={|dx, dy| -> bool}`
