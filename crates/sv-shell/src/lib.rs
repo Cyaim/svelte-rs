@@ -35,6 +35,7 @@ mod window;
 pub use a11y::{A11yCache, build_tree_update, dispatch_action, incremental_tree_update};
 // 窗口属性控制面(报告 29 §1.1;Electron BrowserWindow 对标):创建时
 // WindowOptions,运行期 window_of(doc) → WindowCtl;OS 文件拖入 + 系统主题回调
+pub use animation::{frame, frame_count, register_frames, unregister};
 pub use app::{
     ensure_single_instance, install_panic_hook, set_as_default_protocol_client,
     set_on_second_instance,
@@ -43,7 +44,6 @@ pub use window::{
     ColorTheme, FileDropEvent, MonitorInfo, WindowCtl, WindowOptions, open_window,
     set_on_file_drop, set_on_theme_change, window_of,
 };
-pub use animation::{frame, frame_count, register_frames, unregister};
 // 矢量动画(Lottie):feature `lottie`。资产类型 + 注册 API 随之进出。
 // 下游用 `Lottie::from_slice` 解析后交给 `register_vector`
 #[cfg(feature = "lottie")]
@@ -1617,7 +1617,12 @@ mod tests {
         assert!(
             matches!(
                 rec.cmds[0],
-                PaintCmd::Shadow { y: 4, sigma: 5, radius: 4, .. }
+                PaintCmd::Shadow {
+                    y: 4,
+                    sigma: 5,
+                    radius: 4,
+                    ..
+                }
             ),
             "阴影应先于背景且 dy=4/σ=blur/2=5:{:?}",
             rec.cmds

@@ -150,5 +150,8 @@ fn window_api_is_nameable_from_outside_the_crate() {
     // 离屏(无窗)下查询面全是安全 no-op
     let doc = sv_ui::Doc::new();
     assert!(sv_shell::window_of(&doc).is_none());
-    assert!(!sv_shell::open_window(sv_shell::WindowOptions::default(), |_, _| {}));
+    assert!(!sv_shell::open_window(
+        sv_shell::WindowOptions::default(),
+        |_, _| {}
+    ));
 }

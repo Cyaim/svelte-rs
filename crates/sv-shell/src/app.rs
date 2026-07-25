@@ -177,7 +177,11 @@ pub(crate) fn pump_second_instance() {
 /// **mac/linux**:协议注册是安装期产物(Info.plist / .desktop),运行时
 /// 注册不可行 → warn + false。
 pub fn set_as_default_protocol_client(scheme: &str) -> bool {
-    if scheme.is_empty() || !scheme.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+    if scheme.is_empty()
+        || !scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
         log::warn!("协议名 `{scheme}` 非法(仅限字母数字与 -)");
         return false;
     }

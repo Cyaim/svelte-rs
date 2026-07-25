@@ -43,7 +43,10 @@ fn card_has_header_divider_and_body() {
     let dump = doc.dump();
     assert!(dump.contains("卡片标题") && dump.contains("更多") && dump.contains("内容"));
     // 标题栏高 46 + 1px 分隔线
-    assert!(!find(&doc, |n| n.style.height == Some(46.0)).is_empty(), "应有 46px 标题栏");
+    assert!(
+        !find(&doc, |n| n.style.height == Some(46.0)).is_empty(),
+        "应有 46px 标题栏"
+    );
     assert!(
         !find(&doc, |n| n.style.height == Some(1.0)
             && n.style.bg == Some(Color::rgb(229, 230, 235)))
@@ -61,20 +64,28 @@ fn grid_cols_grow_by_span() {
             GridRowProps {
                 gutter: 16.0,
                 children: Rc::new(|d: &Doc, parent: ViewId| {
-                    grid_col(d, parent, GridColProps {
-                        span: 3,
-                        children: Rc::new(|d: &Doc, p: ViewId| {
-                            let t = d.create_text("A");
-                            d.append(p, t);
-                        }) as sv_ui::Snippet,
-                    });
-                    grid_col(d, parent, GridColProps {
-                        span: 1,
-                        children: Rc::new(|d: &Doc, p: ViewId| {
-                            let t = d.create_text("B");
-                            d.append(p, t);
-                        }) as sv_ui::Snippet,
-                    });
+                    grid_col(
+                        d,
+                        parent,
+                        GridColProps {
+                            span: 3,
+                            children: Rc::new(|d: &Doc, p: ViewId| {
+                                let t = d.create_text("A");
+                                d.append(p, t);
+                            }) as sv_ui::Snippet,
+                        },
+                    );
+                    grid_col(
+                        d,
+                        parent,
+                        GridColProps {
+                            span: 1,
+                            children: Rc::new(|d: &Doc, p: ViewId| {
+                                let t = d.create_text("B");
+                                d.append(p, t);
+                            }) as sv_ui::Snippet,
+                        },
+                    );
                 }) as sv_ui::Snippet,
             },
         );
@@ -88,8 +99,16 @@ fn grid_cols_grow_by_span() {
     });
     // 3 个带 grow 的节点:两列(3/1)+ 镜像块容器自身(Row 主轴填满,恒 1)
     assert_eq!(grows.len(), 3, "两列 + 镜像容器:{grows:?}");
-    assert_eq!(grows.iter().filter(|g| **g == 3.0).count(), 1, "span=3 列:{grows:?}");
-    assert_eq!(grows.iter().filter(|g| **g == 1.0).count(), 2, "span=1 列 + 容器:{grows:?}");
+    assert_eq!(
+        grows.iter().filter(|g| **g == 3.0).count(),
+        1,
+        "span=3 列:{grows:?}"
+    );
+    assert_eq!(
+        grows.iter().filter(|g| **g == 1.0).count(),
+        2,
+        "span=1 列 + 容器:{grows:?}"
+    );
 }
 
 #[test]
@@ -179,7 +198,10 @@ fn progress_bar_width_follows_percent() {
         );
     });
     // 轨 200,条 50(25%)
-    assert!(!find(&doc, |n| n.style.width == Some(200.0)).is_empty(), "轨应 200 宽");
+    assert!(
+        !find(&doc, |n| n.style.width == Some(200.0)).is_empty(),
+        "轨应 200 宽"
+    );
     let bars = find(&doc, |n| {
         n.style.width == Some(50.0) && n.style.bg == Some(Color::rgb(22, 93, 255))
     });
@@ -231,7 +253,9 @@ fn steps_three_states() {
         (Color::rgb(242, 243, 245), "wait 圈"),
     ] {
         assert!(
-            !find(&doc, |n| n.style.width == Some(28.0) && n.style.bg == Some(color)).is_empty(),
+            !find(&doc, |n| n.style.width == Some(28.0)
+                && n.style.bg == Some(color))
+            .is_empty(),
             "{label}缺失"
         );
     }
@@ -245,7 +269,14 @@ fn steps_three_states() {
 #[test]
 fn skeleton_rows_with_short_tail() {
     let doc = build(|d, root| {
-        skeleton(d, root, SkeletonProps { rows: 3, width: 300.0 });
+        skeleton(
+            d,
+            root,
+            SkeletonProps {
+                rows: 3,
+                width: 300.0,
+            },
+        );
     });
     let bars = find(&doc, |n| {
         n.style.height == Some(16.0) && n.style.bg == Some(Color::rgb(242, 243, 245))
@@ -269,9 +300,31 @@ fn a4_family_lays_out_offscreen() {
             s.gap = 12.0;
             s.direction = Direction::Column;
         });
-        list(d, root, ListProps { header: String::new(), items: vec!["x".into()] });
-        progress(d, root, ProgressProps { percent: 50.0, status: "success".into(), width: 100.0 });
-        skeleton(d, root, SkeletonProps { rows: 2, width: 100.0 });
+        list(
+            d,
+            root,
+            ListProps {
+                header: String::new(),
+                items: vec!["x".into()],
+            },
+        );
+        progress(
+            d,
+            root,
+            ProgressProps {
+                percent: 50.0,
+                status: "success".into(),
+                width: 100.0,
+            },
+        );
+        skeleton(
+            d,
+            root,
+            SkeletonProps {
+                rows: 2,
+                width: 100.0,
+            },
+        );
     });
     let png = std::env::temp_dir().join("sv-arco-a4-smoke.png");
     sv_shell::render_doc_to_png(&doc, 400, 300, 1.0, png.to_str().unwrap())
@@ -283,23 +336,34 @@ fn a4_family_lays_out_offscreen() {
 #[test]
 fn grid_row_container_is_row() {
     let doc = build(|d, root| {
-        grid_row(d, root, GridRowProps {
-            gutter: 16.0,
-            children: Rc::new(|d: &Doc, p: ViewId| {
-                grid_col(d, p, GridColProps { span: 1, children: Rc::new(|d: &Doc, p2: ViewId| {
-                    let t = d.create_text("x");
-                    d.append(p2, t);
-                }) as sv_ui::Snippet });
-            }) as sv_ui::Snippet,
-        });
+        grid_row(
+            d,
+            root,
+            GridRowProps {
+                gutter: 16.0,
+                children: Rc::new(|d: &Doc, p: ViewId| {
+                    grid_col(
+                        d,
+                        p,
+                        GridColProps {
+                            span: 1,
+                            children: Rc::new(|d: &Doc, p2: ViewId| {
+                                let t = d.create_text("x");
+                                d.append(p2, t);
+                            }) as sv_ui::Snippet,
+                        },
+                    );
+                }) as sv_ui::Snippet,
+            },
+        );
     });
     // 直接断言真正要的性质:span 列包装器的**父节点**是 Row(修前 {@render}
     // 的 key_block 容器恒竖排,列被它隔开;镜像修复后该容器随 .grow 转 Row)
     let wrapper = find(&doc, |n| n.style.flex_grow == 1.0)[0];
     let parent_is_row = doc.read(|i| {
-        i.nodes.iter().any(|(_, n)| {
-            n.children.contains(&wrapper) && n.style.direction == Direction::Row
-        })
+        i.nodes
+            .iter()
+            .any(|(_, n)| n.children.contains(&wrapper) && n.style.direction == Direction::Row)
     });
     assert!(parent_is_row, "列包装器的父容器应是 Row(块容器镜像)");
 }

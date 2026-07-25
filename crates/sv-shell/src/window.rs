@@ -191,7 +191,10 @@ impl WindowCtl {
 
     /// 当前内容区尺寸(逻辑像素)
     pub fn inner_size(&self) -> (f64, f64) {
-        let s = self.window.inner_size().to_logical::<f64>(self.scale_factor());
+        let s = self
+            .window
+            .inner_size()
+            .to_logical::<f64>(self.scale_factor());
         (s.width, s.height)
     }
 
@@ -208,8 +211,7 @@ impl WindowCtl {
 
     /// 移动窗口(外框逻辑坐标;Electron `setPosition`)
     pub fn set_outer_position(&self, x: f64, y: f64) {
-        self.window
-            .set_outer_position(LogicalPosition::new(x, y));
+        self.window.set_outer_position(LogicalPosition::new(x, y));
     }
 
     /// 外框位置(逻辑坐标;最小化等状态下拿不到为 None)
@@ -405,9 +407,9 @@ pub fn open_window(
 /// 离屏/测试路径没有窗,恒 None(窗口控制代码自然跳过,离屏测试不炸)。
 pub fn window_of(doc: &Doc) -> Option<WindowCtl> {
     WINDOWS.with(|w| {
-        w.borrow()
-            .get(&doc.key())
-            .map(|win| WindowCtl { window: win.clone() })
+        w.borrow().get(&doc.key()).map(|win| WindowCtl {
+            window: win.clone(),
+        })
     })
 }
 

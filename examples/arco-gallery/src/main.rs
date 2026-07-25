@@ -8,15 +8,14 @@
 
 use std::rc::Rc;
 use sv_arco::{
-    DatePickerProps, DropdownProps, ModalProps, PopconfirmProps, SelectProps, TableProps,
-    TooltipProps, TreeProps, date_picker, dropdown, modal, popconfirm, select, show_message, table,
-    tooltip, tree,
-    AlertProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, DividerProps, GridColProps,
-    GridRowProps, InputNumberProps, InputProps, LinkProps, ListProps, MenuProps, PaginationProps,
-    ProgressProps, RadioGroupProps, SkeletonProps, StepsProps, SwitchProps, TabsProps, TagProps,
-    TypographyProps, alert, badge, button, card, checkbox, divider, grid_col, grid_row, input,
-    input_number, link, list, menu, pagination, progress, radio_group, skeleton, steps, switch,
-    tabs, tag, typography,
+    AlertProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, DatePickerProps, DividerProps,
+    DropdownProps, GridColProps, GridRowProps, InputNumberProps, InputProps, LinkProps, ListProps,
+    MenuProps, ModalProps, PaginationProps, PopconfirmProps, ProgressProps, RadioGroupProps,
+    SelectProps, SkeletonProps, StepsProps, SwitchProps, TableProps, TabsProps, TagProps,
+    TooltipProps, TreeProps, TypographyProps, alert, badge, button, card, checkbox, date_picker,
+    divider, dropdown, grid_col, grid_row, input, input_number, link, list, menu, modal,
+    pagination, popconfirm, progress, radio_group, select, show_message, skeleton, steps, switch,
+    table, tabs, tag, tooltip, tree, typography,
 };
 use sv_reactive::state;
 use sv_ui::{AlignItems, Color, Direction, Doc, Edges, Style, ViewId};
@@ -474,7 +473,12 @@ fn gallery(doc: &Doc, root: ViewId) {
 
     // ==== A2 表单件 ====
     let row = section(doc, page, "Checkbox(点选切换 / 禁用)");
-    for (label, checked, disabled) in [("未选", false, false), ("已选", true, false), ("禁用", false, true), ("选中禁用", true, true)] {
+    for (label, checked, disabled) in [
+        ("未选", false, false),
+        ("已选", true, false),
+        ("禁用", false, true),
+        ("选中禁用", true, true),
+    ] {
         checkbox(
             doc,
             row,
@@ -598,21 +602,28 @@ fn gallery(doc: &Doc, root: ViewId) {
         GridRowProps {
             gutter: 16.0,
             children: Rc::new(|d: &Doc, p: ViewId| {
-                for (span, label, c) in [(3, "span=3", Color::rgb(148, 191, 255)), (1, "span=1", Color::rgb(190, 218, 255))] {
-                    grid_col(d, p, GridColProps {
-                        span,
-                        children: Rc::new(move |d: &Doc, p2: ViewId| {
-                            let v = d.create_view();
-                            d.append(p2, v);
-                            d.update_style(v, move |s| {
-                                s.bg = Some(c);
-                                s.padding = Edges::all(10.0);
-                                s.corner_radius = 2.0;
-                            });
-                            let t = d.create_text(label);
-                            d.append(v, t);
-                        }) as sv_ui::Snippet,
-                    });
+                for (span, label, c) in [
+                    (3, "span=3", Color::rgb(148, 191, 255)),
+                    (1, "span=1", Color::rgb(190, 218, 255)),
+                ] {
+                    grid_col(
+                        d,
+                        p,
+                        GridColProps {
+                            span,
+                            children: Rc::new(move |d: &Doc, p2: ViewId| {
+                                let v = d.create_view();
+                                d.append(p2, v);
+                                d.update_style(v, move |s| {
+                                    s.bg = Some(c);
+                                    s.padding = Edges::all(10.0);
+                                    s.corner_radius = 2.0;
+                                });
+                                let t = d.create_text(label);
+                                d.append(v, t);
+                            }) as sv_ui::Snippet,
+                        },
+                    );
                 }
             }) as sv_ui::Snippet,
         },
@@ -653,13 +664,33 @@ fn gallery(doc: &Doc, root: ViewId) {
         let col = doc.create_view();
         doc.append(row, col);
         doc.update_style(col, |s| s.gap = 10.0);
-        for (pct, st) in [(35.0, "default"), (100.0, "success"), (60.0, "error"), (80.0, "warning")] {
-            progress(doc, col, ProgressProps { percent: pct, status: st.into(), width: 220.0 });
+        for (pct, st) in [
+            (35.0, "default"),
+            (100.0, "success"),
+            (60.0, "error"),
+            (80.0, "warning"),
+        ] {
+            progress(
+                doc,
+                col,
+                ProgressProps {
+                    percent: pct,
+                    status: st.into(),
+                    width: 220.0,
+                },
+            );
         }
     }
 
     let row = section(doc, page, "Pagination(active + 越界钳)");
-    pagination(doc, row, PaginationProps { pages: 5, current: state(2i32) });
+    pagination(
+        doc,
+        row,
+        PaginationProps {
+            pages: 5,
+            current: state(2i32),
+        },
+    );
 
     let row = section(doc, page, "Steps(finish / process / wait)");
     steps(
@@ -672,10 +703,21 @@ fn gallery(doc: &Doc, root: ViewId) {
     );
 
     let row = section(doc, page, "Skeleton(3 行,末行短)");
-    skeleton(doc, row, SkeletonProps { rows: 3, width: 320.0 });
+    skeleton(
+        doc,
+        row,
+        SkeletonProps {
+            rows: 3,
+            width: 320.0,
+        },
+    );
 
     // ==== A5 弹层件(窗口化运行可交互;离屏显示触发器)====
-    let row = section(doc, page, "弹层件:Dropdown / Select / Popconfirm / Tooltip / Modal / Message");
+    let row = section(
+        doc,
+        page,
+        "弹层件:Dropdown / Select / Popconfirm / Tooltip / Modal / Message",
+    );
     dropdown(
         doc,
         row,
@@ -723,7 +765,8 @@ fn gallery(doc: &Doc, root: ViewId) {
                 cancel_text: "取消".into(),
                 on_ok: Rc::new(|| println!("Modal OK")),
                 children: Rc::new(|d: &Doc, p: ViewId| {
-                    let t = d.create_text("模态内容:焦点陷阱 / Esc / 点外关闭由 overlay 原语代付。");
+                    let t =
+                        d.create_text("模态内容:焦点陷阱 / Esc / 点外关闭由 overlay 原语代付。");
                     d.append(p, t);
                 }) as sv_ui::Snippet,
             },
@@ -747,7 +790,10 @@ fn gallery(doc: &Doc, root: ViewId) {
         (sv_arco::icons::loading(), Color::rgb(22, 93, 255)),
         (sv_arco::icons::info_circle_fill(), Color::rgb(22, 93, 255)),
         (sv_arco::icons::check_circle_fill(), Color::rgb(0, 180, 42)),
-        (sv_arco::icons::exclamation_circle_fill(), Color::rgb(255, 125, 0)),
+        (
+            sv_arco::icons::exclamation_circle_fill(),
+            Color::rgb(255, 125, 0),
+        ),
         (sv_arco::icons::close_circle_fill(), Color::rgb(245, 63, 63)),
     ] {
         let holder = doc.create_view();

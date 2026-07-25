@@ -62,7 +62,10 @@ pub fn register_global_hotkey(accel: &str, on_press: impl Fn() + 'static) -> boo
         }
     });
     if ok {
-        HANDLERS.with(|h| h.borrow_mut().insert(hotkey.id(), (hotkey, Rc::new(on_press))));
+        HANDLERS.with(|h| {
+            h.borrow_mut()
+                .insert(hotkey.id(), (hotkey, Rc::new(on_press)))
+        });
     }
     ok
 }

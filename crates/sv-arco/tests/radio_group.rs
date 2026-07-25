@@ -57,7 +57,9 @@ fn selecting_moves_exclusively() {
     let dots = doc.read(|i| {
         i.nodes
             .iter()
-            .filter(|(_, n)| n.style.bg == Some(Color::rgb(255, 255, 255)) && n.style.width == Some(6.0))
+            .filter(|(_, n)| {
+                n.style.bg == Some(Color::rgb(255, 255, 255)) && n.style.width == Some(6.0)
+            })
             .count()
     });
     assert_eq!(dots, 1, "选中点应恰有一个");
@@ -96,9 +98,9 @@ fn single_radio_reports_select() {
     assert!(fired.get(), "点选应报 on_select");
     // 选中圈 = primary-6 底
     let ring = doc.read(|i| {
-        i.nodes
-            .iter()
-            .any(|(_, n)| n.style.bg == Some(Color::rgb(22, 93, 255)) && n.style.width == Some(14.0))
+        i.nodes.iter().any(|(_, n)| {
+            n.style.bg == Some(Color::rgb(22, 93, 255)) && n.style.width == Some(14.0)
+        })
     });
     assert!(ring, "选中圈应 arcoblue-6 底");
 }

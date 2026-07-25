@@ -37,7 +37,10 @@ pub enum MenuEntry {
     /// 分隔线
     Separator,
     /// 子菜单
-    Submenu { label: String, items: Vec<MenuEntry> },
+    Submenu {
+        label: String,
+        items: Vec<MenuEntry>,
+    },
 }
 
 impl MenuEntry {
@@ -254,9 +257,8 @@ pub fn show_context_menu(
         let Some(hwnd) = hwnd_of(&ctl.window) else {
             return false;
         };
-        let pos = at.map(|(x, y)| {
-            muda::dpi::Position::Logical(muda::dpi::LogicalPosition::new(x, y))
-        });
+        let pos =
+            at.map(|(x, y)| muda::dpi::Position::Logical(muda::dpi::LogicalPosition::new(x, y)));
         use muda::ContextMenu;
         // SAFETY:同 set_app_menu——本线程存活窗口的 HWND
         unsafe { menu.show_context_menu_for_hwnd(hwnd, pos) }
@@ -264,7 +266,9 @@ pub fn show_context_menu(
     #[cfg(not(target_os = "windows"))]
     {
         let _ = (doc, at);
-        log::warn!("show_context_menu:当前平台未接原生右键菜单(macOS 需 NSView 句柄接线,linux 无支持),请用自绘 overlay 菜单");
+        log::warn!(
+            "show_context_menu:当前平台未接原生右键菜单(macOS 需 NSView 句柄接线,linux 无支持),请用自绘 overlay 菜单"
+        );
         false
     }
 }
@@ -361,7 +365,11 @@ mod tests {
         );
     }
 
-    /// muda 菜单构建不 panic、加速键坏串降级(warn)不炸
+    /// muda 菜单构建不 panic、加速键坏串降级(warn)不炸。
+    /// macOS 不跑:NSMenu 只准主线程碰,muda 在测试线程直接断言炸
+    /// (platform_impl/macos)——运行期构建菜单都在主线程,不受影响;
+    /// 且这里一炸还会串进 app::tests 的崩溃钩子测试目录,连坐一片。
+    #[cfg(not(target_os = "macos"))]
     #[test]
     fn build_menu_tolerates_bad_accelerator() {
         let entries = vec![

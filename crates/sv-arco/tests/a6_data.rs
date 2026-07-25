@@ -62,8 +62,9 @@ fn table_renders_header_rows_and_dividers() {
     let lines = doc.read(|i| {
         i.nodes
             .iter()
-            .filter(|(_, n)| n.style.height == Some(1.0)
-                && n.style.bg == Some(Color::rgb(229, 230, 235)))
+            .filter(|(_, n)| {
+                n.style.height == Some(1.0) && n.style.bg == Some(Color::rgb(229, 230, 235))
+            })
             .count()
     });
     assert_eq!(lines, 2, "表头下 + 行间各一条");
@@ -86,12 +87,18 @@ fn tree_expands_collapses_and_selects() {
             },
         );
     });
-    assert!(doc.dump().contains("叶A") && doc.dump().contains("叶C"), "全展开起步");
+    assert!(
+        doc.dump().contains("叶A") && doc.dump().contains("叶C"),
+        "全展开起步"
+    );
     // 收起组一:叶A/B 消失,叶C 仍在
     let group1 = clickables(&doc)[0];
     doc.click_handler(group1).unwrap()();
     let dump = doc.dump();
-    assert!(!dump.contains("叶A") && dump.contains("叶C"), "收起只影响本组:\n{dump}");
+    assert!(
+        !dump.contains("叶A") && dump.contains("叶C"),
+        "收起只影响本组:\n{dump}"
+    );
     // 再展开 + 选叶B(slotmap 迭代非文档序,按行内文本定位可点行)
     doc.click_handler(group1).unwrap()();
     let leaf_b = doc.read(|i| {
@@ -99,9 +106,9 @@ fn tree_expands_collapses_and_selects() {
             .iter()
             .find(|(_, n)| {
                 n.on_click.is_some()
-                    && n.children.iter().any(|c| {
-                        i.nodes.get(*c).is_some_and(|t| t.text == "叶B")
-                    })
+                    && n.children
+                        .iter()
+                        .any(|c| i.nodes.get(*c).is_some_and(|t| t.text == "叶B"))
             })
             .map(|(id, _)| id)
             .expect("应有叶B 行")
@@ -146,7 +153,10 @@ fn datepicker_calendar_math_and_pick() {
     doc.click_handler(days[0]).unwrap()();
     let dump = doc.dump();
     assert!(dump.contains("2026 年 6 月"));
-    assert!(dump.contains("30") && !dump.contains("31"), "6 月 30 天:\n{dump}");
+    assert!(
+        dump.contains("30") && !dump.contains("31"),
+        "6 月 30 天:\n{dump}"
+    );
     // 12 月边界:连点 › 七次 → 2027 年 1 月
     for _ in 0..7 {
         let nav = clickables(&doc);

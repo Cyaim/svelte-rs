@@ -2551,10 +2551,15 @@ mod tests {
             s.align_items = AlignItems::Center;
         });
         let items = state(vec![1i32, 2, 3]);
-        each_block(&doc, row_parent, move || items.get(), |doc, parent, n, _| {
-            let t = doc.create_text(&format!("{n}"));
-            doc.append(parent, t);
-        });
+        each_block(
+            &doc,
+            row_parent,
+            move || items.get(),
+            |doc, parent, n, _| {
+                let t = doc.create_text(&format!("{n}"));
+                doc.append(parent, t);
+            },
+        );
         // 容器 = row_parent 的唯一子节点,应镜像 direction/gap/align
         let (dir, gap, align) = doc.read(|i| {
             let c = i.nodes[row_parent].children[0];

@@ -41,7 +41,11 @@ fn toggle_recolors_and_slides() {
         let s = &i.nodes[t].style;
         (s.bg, s.width, s.height, s.justify_content)
     });
-    assert_eq!(bg, Some(Color::rgb(201, 205, 212)), "关态轨应 fill-4/gray-4");
+    assert_eq!(
+        bg,
+        Some(Color::rgb(201, 205, 212)),
+        "关态轨应 fill-4/gray-4"
+    );
     assert_eq!((w, h), (Some(40.0), Some(24.0)), "default 轨 40×24");
     assert_eq!(jc, JustifyContent::Start, "关态点在左");
 

@@ -80,9 +80,9 @@ fn modal_close_icon_dismisses() {
             .iter()
             .find(|(_, n)| {
                 n.on_click.is_some()
-                    && n.children.iter().any(|c| {
-                        i.nodes.get(*c).is_some_and(|k| k.kind == ElementKind::Icon)
-                    })
+                    && n.children
+                        .iter()
+                        .any(|c| i.nodes.get(*c).is_some_and(|k| k.kind == ElementKind::Icon))
             })
             .map(|(id, _)| id)
             .expect("应有 ✕ 钮")
@@ -120,6 +120,10 @@ fn icons_actually_paint_pixels() {
         }
         n
     };
-    assert!(count_ink(4, 44) > 200, "填充圆应大面积落墨:{}", count_ink(4, 44));
+    assert!(
+        count_ink(4, 44) > 200,
+        "填充圆应大面积落墨:{}",
+        count_ink(4, 44)
+    );
     assert!(count_ink(44, 84) > 50, "描边勾应落墨:{}", count_ink(44, 84));
 }
