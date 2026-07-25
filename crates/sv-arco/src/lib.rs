@@ -37,6 +37,17 @@ include!(concat!(env!("OUT_DIR"), "/radio_group.rs"));
 include!(concat!(env!("OUT_DIR"), "/switch.rs"));
 include!(concat!(env!("OUT_DIR"), "/input.rs"));
 include!(concat!(env!("OUT_DIR"), "/input_number.rs"));
+// A4 容器布局件
+include!(concat!(env!("OUT_DIR"), "/card.rs"));
+include!(concat!(env!("OUT_DIR"), "/grid_row.rs"));
+include!(concat!(env!("OUT_DIR"), "/grid_col.rs"));
+include!(concat!(env!("OUT_DIR"), "/list.rs"));
+include!(concat!(env!("OUT_DIR"), "/menu.rs"));
+include!(concat!(env!("OUT_DIR"), "/tabs.rs"));
+include!(concat!(env!("OUT_DIR"), "/progress.rs"));
+include!(concat!(env!("OUT_DIR"), "/pagination.rs"));
+include!(concat!(env!("OUT_DIR"), "/steps.rs"));
+include!(concat!(env!("OUT_DIR"), "/skeleton.rs"));
 
 /// 设计令牌层的再导出(色板算法 + 全局令牌),免得消费方多记一个 crate 名。
 pub use sv_arco_tokens as tokens;

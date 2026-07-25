@@ -1816,6 +1816,7 @@ pub fn if_block(
 ) {
     let container = doc.create_view();
     doc.append(parent, container);
+    mirror_flex_context(doc, parent, container);
     let c = derived(cond);
     let doc = doc.clone();
     effect(move || {
@@ -1858,6 +1859,12 @@ fn mirror_flex_context(doc: &Doc, parent: ViewId, container: ViewId) {
             s.gap = gap;
             s.align_items = align_items;
             s.justify_content = justify_content;
+            // 横排父:容器在主轴上填满(否则 fit-content 让子节点的
+            // flex-grow 无余量可分——Grid 列比例靠它)。竖排父不动:
+            // 竖向主轴抢余量会改变既有列布局
+            if direction == Direction::Row {
+                s.flex_grow = 1.0;
+            }
         });
     }
 }
@@ -2093,6 +2100,7 @@ pub fn key_block<K: PartialEq + 'static>(
 ) {
     let container = doc.create_view();
     doc.append(parent, container);
+    mirror_flex_context(doc, parent, container);
     let k = derived(key);
     let doc = doc.clone();
     effect(move || {
@@ -2139,6 +2147,7 @@ impl MountHandle {
 pub fn mount(doc: &Doc, parent: ViewId, f: impl FnOnce(&Doc, ViewId) + 'static) -> MountHandle {
     let container = doc.create_view();
     doc.append(parent, container);
+    mirror_flex_context(doc, parent, container);
     let d = doc.clone();
     // untrack:若在某个 effect 内调用 mount,构建期的散读不应订阅到该 effect 上
     let (_, scope) = create_root(|| untrack(|| f(&d, container)));

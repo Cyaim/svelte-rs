@@ -8,9 +8,12 @@
 
 use std::rc::Rc;
 use sv_arco::{
-    AlertProps, BadgeProps, ButtonProps, CheckboxProps, DividerProps, InputNumberProps, InputProps,
-    LinkProps, RadioGroupProps, SwitchProps, TagProps, TypographyProps, alert, badge, button,
-    checkbox, divider, input, input_number, link, radio_group, switch, tag, typography,
+    AlertProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, DividerProps, GridColProps,
+    GridRowProps, InputNumberProps, InputProps, LinkProps, ListProps, MenuProps, PaginationProps,
+    ProgressProps, RadioGroupProps, SkeletonProps, StepsProps, SwitchProps, TabsProps, TagProps,
+    TypographyProps, alert, badge, button, card, checkbox, divider, grid_col, grid_row, input,
+    input_number, link, list, menu, pagination, progress, radio_group, skeleton, steps, switch,
+    tabs, tag, typography,
 };
 use sv_reactive::state;
 use sv_ui::{AlignItems, Color, Direction, Doc, Edges, Style, ViewId};
@@ -90,7 +93,7 @@ fn gallery(doc: &Doc, root: ViewId) {
         },
     );
 
-    let title = doc.create_text("sv-arco · A1 静态件 + A2 表单件(arco.design 对齐)");
+    let title = doc.create_text("sv-arco · A1 静态 + A2 表单 + A4 容器(arco.design 对齐)");
     doc.append(page, title);
     doc.set_style(
         title,
@@ -561,6 +564,112 @@ fn gallery(doc: &Doc, root: ViewId) {
             disabled: true,
         },
     );
+
+    // ==== A4 容器布局件 ====
+    let row = section(doc, page, "Card(标题 + extra + 插槽)");
+    card(
+        doc,
+        row,
+        CardProps {
+            title: "卡片标题".into(),
+            extra: "更多".into(),
+            bordered: true,
+            children: Rc::new(|d: &Doc, p: ViewId| {
+                let t = d.create_text("卡片内容区:任意子树经 children 插槽注入。");
+                d.append(p, t);
+            }) as sv_ui::Snippet,
+        },
+    );
+
+    let row = section(doc, page, "Grid(span 比例列 3:1)");
+    let grid_host = doc.create_view();
+    doc.append(row, grid_host);
+    doc.update_style(grid_host, |s| {
+        s.width = Some(480.0);
+        s.align_items = AlignItems::Stretch;
+    });
+    let row = grid_host;
+    grid_row(
+        doc,
+        row,
+        GridRowProps {
+            gutter: 16.0,
+            children: Rc::new(|d: &Doc, p: ViewId| {
+                for (span, label, c) in [(3, "span=3", Color::rgb(148, 191, 255)), (1, "span=1", Color::rgb(190, 218, 255))] {
+                    grid_col(d, p, GridColProps {
+                        span,
+                        children: Rc::new(move |d: &Doc, p2: ViewId| {
+                            let v = d.create_view();
+                            d.append(p2, v);
+                            d.update_style(v, move |s| {
+                                s.bg = Some(c);
+                                s.padding = Edges::all(10.0);
+                                s.corner_radius = 2.0;
+                            });
+                            let t = d.create_text(label);
+                            d.append(v, t);
+                        }) as sv_ui::Snippet,
+                    });
+                }
+            }) as sv_ui::Snippet,
+        },
+    );
+
+    let row = section(doc, page, "List(头 + 分隔行,hover 提亮)");
+    list(
+        doc,
+        row,
+        ListProps {
+            header: "清单".into(),
+            items: vec!["第一行".into(), "第二行".into(), "第三行".into()],
+        },
+    );
+
+    let row = section(doc, page, "Menu(vertical 平铺,选中态)");
+    menu(
+        doc,
+        row,
+        MenuProps {
+            items: vec!["首页".into(), "组件".into(), "设置".into()],
+            selected: state(1i32),
+        },
+    );
+
+    let row = section(doc, page, "Tabs(line 形态,墨条)");
+    tabs(
+        doc,
+        row,
+        TabsProps {
+            titles: vec!["页签一".into(), "页签二".into(), "页签三".into()],
+            active: state(0i32),
+        },
+    );
+
+    let row = section(doc, page, "Progress(四状态)");
+    {
+        let col = doc.create_view();
+        doc.append(row, col);
+        doc.update_style(col, |s| s.gap = 10.0);
+        for (pct, st) in [(35.0, "default"), (100.0, "success"), (60.0, "error"), (80.0, "warning")] {
+            progress(doc, col, ProgressProps { percent: pct, status: st.into(), width: 220.0 });
+        }
+    }
+
+    let row = section(doc, page, "Pagination(active + 越界钳)");
+    pagination(doc, row, PaginationProps { pages: 5, current: state(2i32) });
+
+    let row = section(doc, page, "Steps(finish / process / wait)");
+    steps(
+        doc,
+        row,
+        StepsProps {
+            titles: vec!["填写".into(), "确认".into(), "完成".into()],
+            current: 1,
+        },
+    );
+
+    let row = section(doc, page, "Skeleton(3 行,末行短)");
+    skeleton(doc, row, SkeletonProps { rows: 3, width: 320.0 });
 }
 
 fn main() {
@@ -570,7 +679,7 @@ fn main() {
             .get(i + 1)
             .cloned()
             .unwrap_or_else(|| "arco-gallery.png".into());
-        sv_shell::render_to_png(gallery, 1280, 4400, 2.0, &path).expect("离屏渲染失败");
+        sv_shell::render_to_png(gallery, 1280, 6200, 2.0, &path).expect("离屏渲染失败");
         println!("已渲染到 {path}");
         return;
     }
