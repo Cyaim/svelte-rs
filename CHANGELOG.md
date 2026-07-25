@@ -26,6 +26,13 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **原生桌面集成门面 `sv_shell::native`(Electron 对标 R2,2026-07-25)**:
+  三个独立 feature(默认全关,依赖卫生同 lottie/pag)——`dialogs`(rfd:
+  `pick_file/pick_files/pick_folder/save_file` + `message/confirm`,win/mac
+  系统原生、linux gtk3,避开 xdg-portal 的 async-std 拖带)、`notifications`
+  (notify-rust,上限 <4.12 守 MSRV 1.88)、`opener`(`open_external` +
+  `reveal_in_folder`)。同步阻塞薄门面、失败不 panic(false/None + warn);
+  稳定类型不漏后端 crate。演示:`cargo run -p window-ctl --features native`。
 - **窗口属性控制面 + OS 文件拖入 + 系统主题 + 多显示器(sv-shell,Electron
   对标 R1,2026-07-25)**:创建时 [`WindowOptions`](标题/尺寸/最小最大约束/
   位置/无边框/透明/置顶/全屏/最大化/RGBA 图标),`run_app_with`/`run_multi_with`

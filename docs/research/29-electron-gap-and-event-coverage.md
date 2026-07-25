@@ -100,16 +100,16 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 
 | 能力 | Electron | svelte-rs | 补法 |
 |---|---|---|---|
-| 文件打开/保存对话框 | `dialog.showOpenDialog` | ❌ 无 | 引 `rfd`(Rust file dialog,跨平台原生) |
-| 消息框 / 错误框 | `dialog.showMessageBox` | 🚧 只有自绘 `Dialog.svelte` 弹层,无原生 | `rfd::MessageDialog` |
-| 系统通知 | `new Notification()` | ❌ 无 | 引 `notify-rust`(或平台 API) |
+| 文件打开/保存对话框 | `dialog.showOpenDialog` | ✅ **2026-07-25 落地**(feature `dialogs`):`native::pick_file/pick_files/pick_folder/save_file`(`FileDialogOptions`:标题/起始目录/预填名/扩展过滤);win/mac 系统原生,linux gtk3 | sv-shell native.rs |
+| 消息框 / 错误框 | `dialog.showMessageBox` | ✅ 同上:`native::message`(Info/Warning/Error)+ `native::confirm`(OK/Cancel);自绘 `Dialog.svelte` 弹层仍在(应用内模态用) | 同上 |
+| 系统通知 | `new Notification()` | ✅ **2026-07-25 落地**(feature `notifications`):`native::notify(summary, body)`;服务缺失返回 false + warn 不 panic | 同上 |
 
 ### 1.4 系统集成
 
 | 能力 | Electron | svelte-rs | 依据 / 补法 |
 |---|---|---|---|
 | 剪贴板 | `clipboard`(文本+图片+HTML) | ✅ **文本**(arboard,懒建、失败静默降级;已接 Ctrl+C/X/V 编辑内核)。**无图片剪贴板**(arboard `default-features=false`) | sv-shell `ShellClipboard`、`clipboard_text()`/`set_clipboard_text()` |
-| 打开外部链接/文件 | `shell.openExternal/openPath` | ❌ 无 | 引 `opener` 或 `open` crate |
+| 打开外部链接/文件 | `shell.openExternal/openPath` | ✅ **2026-07-25 落地**(feature `opener`):`native::open_external`(URL/路径)+ `native::reveal_in_folder`(文件管理器定位,= `showItemInFolder`) | sv-shell native.rs |
 | 全局快捷键(无焦点也触发) | `globalShortcut.register` | ❌ 无(现有 `shortcuts` 是**应用内**、窗口获焦时才派发) | 引 `global-hotkey` crate |
 | 多显示器 / 屏幕信息 | `screen.getAllDisplays` | ✅ **2026-07-25 落地**:`WindowCtl::monitors/current_monitor/primary_monitor` → `MonitorInfo`(名/物理尺寸/位置/scale/刷新率) | sv-shell window.rs |
 | OS 文件拖入 | HTML5 drag/drop + `webContents` | ✅ **2026-07-25 落地**:`set_on_file_drop(doc, …)` → `FileDropEvent::{Hovered,Dropped,HoveredCancelled}`(**窗口级**,winit 不给光标坐标——§3 的订正落实为 API 形态) | examples/window-ctl(拖放区高亮 + 落下记录) |
@@ -256,9 +256,11 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 1. ✅ **~~窗口属性暴露~~**(2026-07-25 落地,连带 OS 文件拖入/系统主题/多显示器/
    `close/focus/flash`——sv-shell window.rs,`WindowOptions` + `WindowCtl`,
    examples/window-ctl)。
-2. **原生文件/消息对话框**（`rfd`)——桌面刚需，一个 crate。**当前最高优先**。
-3. **系统托盘 + 应用菜单 + 原生右键菜单**（`tray-icon`/`muda`)——常驻类应用刚需。
-4. **系统通知**（`notify-rust`)、**打开外部链接**（`opener`)——轻量高频。
+2. ✅ **~~原生文件/消息对话框~~**(2026-07-25 落地,feature `dialogs`:pick/save/
+   folder/message/confirm,`sv_shell::native`)。
+3. **系统托盘 + 应用菜单 + 原生右键菜单**（`tray-icon`/`muda`)——常驻类应用刚需。**当前最高优先**。
+4. ✅ **~~系统通知、打开外部链接~~**(2026-07-25 落地,features `notifications`/
+   `opener`:notify/open_external/reveal_in_folder)。
 5. **全局快捷键**（`global-hotkey`)~~、多显示器信息~~(多显示器已随 1 落地)。
 6. 运行期动态开窗、深链/协议、自动更新、代码签名——排后（各有前置）。
 
