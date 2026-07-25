@@ -9,7 +9,10 @@
 //! `log::warn!`。托盘图标点击事件(非菜单)v0 不暴露——常驻交互请走菜单。
 
 use std::cell::RefCell;
+// 只有 win/mac 分支用得到:linux 整块降级,不带门的话原生道 clippy 红
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 use std::collections::HashSet;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
 use std::rc::Rc;
 
 use crate::menu::MenuEntry;

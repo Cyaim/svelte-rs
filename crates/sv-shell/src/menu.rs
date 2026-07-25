@@ -278,13 +278,16 @@ pub fn remove_app_menu(doc_key: usize) {
     APP_MENUS.with(|m| m.borrow_mut().remove(&doc_key));
 }
 
-/// 托盘菜单构建(tray.rs 用;同一份声明 → muda 菜单)
-#[cfg(feature = "tray")]
+/// 托盘菜单构建(tray.rs 用;同一份声明 → muda 菜单)。
+/// cfg 与唯一调用方对齐:tray.rs 的 linux 分支整块降级,这两个函数在
+/// linux 上无人调用,不带平台门的话原生道 clippy(ubuntu)按 dead_code 红
+#[cfg(all(feature = "tray", any(target_os = "windows", target_os = "macos")))]
 pub(crate) fn build_menu_for_tray(entries: &[MenuEntry]) -> muda::Menu {
     build_menu(entries)
 }
 
-/// 托盘菜单归属登记(tray.rs 用;id 集 + 回调)
+/// 托盘菜单归属登记(tray.rs 用;id 集 + 回调)。cfg 理由同上
+#[cfg(all(feature = "tray", any(target_os = "windows", target_os = "macos")))]
 pub(crate) fn set_tray_menu_route(ids: HashSet<String>, handler: Rc<dyn Fn(&str)>) {
     TRAY_MENU.with(|t| *t.borrow_mut() = Some((ids, handler)));
 }
