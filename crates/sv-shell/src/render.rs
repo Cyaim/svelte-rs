@@ -1002,6 +1002,8 @@ fn resolve_anchor(
     use sv_ui::{Anchor, Side};
     let (x, y) = match anchor {
         Anchor::WindowCenter => (((lw - ow) / 2.0), ((lh - oh) / 2.0)),
+        // 顶部居中(Message):距顶 24(arco message 顶距)
+        Anchor::WindowTop => (((lw - ow) / 2.0), 24.0),
         Anchor::Point(x, y) => (x, y),
         Anchor::Node { id, side, gap } => {
             let r = placed.iter().find(|p| p.id == id)?.rect;

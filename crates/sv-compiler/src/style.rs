@@ -27,6 +27,9 @@ pub struct ClassStyle {
     /// `:focus`(R1 档 B):走焦点链,不是指针状态 —— 键盘用户唯一的
     /// 位置反馈,缺了它纯键盘操作就是盲飞
     pub focus: Option<TokenStream>,
+    /// `:disabled`(A2 Phase 2 清账):跟随 disabled 属性的响应式镜像信号,
+    /// 不是指针/焦点状态
+    pub disabled: Option<TokenStream>,
 }
 
 /// `<style>` 块编译产物
@@ -231,14 +234,11 @@ pub fn parse_style_block(
                 "hover" => "hover",
                 "active" => "active",
                 "focus" => "focus",
+                "disabled" => "disabled",
                 other => {
                     return Err(p.err(
                         rel,
-                        // `disabled` **属性**已支持(交互门 + a11y);此处是 `:disabled`
-                        // **伪类样式**——需把 disabled 态接进样式重算,是独立后续项
-                        format!(
-                            "暂支持 :hover/:active/:focus(:disabled 伪类样式待接线,disabled 属性本身已可用),收到 `:{other}`"
-                        ),
+                        format!("暂支持 :hover/:active/:focus/:disabled,收到 `:{other}`"),
                     ));
                 }
             });
@@ -251,7 +251,7 @@ pub fn parse_style_block(
         let body = p.read_braced()?;
 
         // 解析规则体:声明 + 嵌套 `&:pseudo { }`
-        let (base, mut hover, mut active, mut focus) =
+        let (base, mut hover, mut active, mut focus, mut disabled) =
             parse_rule_body(source, body, offset + body_rel, &vars)?;
         let entry = if is_class {
             sheet.classes.entry(name.clone()).or_default()
@@ -274,6 +274,10 @@ pub fn parse_style_block(
             Some("focus") => {
                 focus = Some(base.clone());
                 (None, "focus")
+            }
+            Some("disabled") => {
+                disabled = Some(base.clone());
+                (None, "disabled")
             }
             _ => (Some(base), "base"),
         };
@@ -301,6 +305,12 @@ pub fn parse_style_block(
             }
             entry.focus = Some(f);
         }
+        if let Some(d) = disabled {
+            if entry.disabled.is_some() {
+                return Err(p.err(name_rel, format!("`{name}:disabled` 重复定义")));
+            }
+            entry.disabled = Some(d);
+        }
         let _ = msg;
     }
     Ok(sheet)
@@ -309,6 +319,7 @@ pub fn parse_style_block(
 /// 规则体:声明序列 + CSS 嵌套 `&:hover` / `&:active` / `&:focus`
 type RuleBody = (
     TokenStream,
+    Option<TokenStream>,
     Option<TokenStream>,
     Option<TokenStream>,
     Option<TokenStream>,
@@ -324,6 +335,7 @@ fn parse_rule_body(
     let mut hover = None;
     let mut active = None;
     let mut focus = None;
+    let mut disabled = None;
     let mut p = BlockParser {
         source,
         block: body,
@@ -339,7 +351,10 @@ fn parse_rule_body(
             p.pos += 1;
             p.skip_trivia()?;
             if !body[p.pos..].starts_with(':') {
-                return Err(p.err(p.pos, "嵌套规则 v0 支持 `&:hover` / `&:active` / `&:focus`"));
+                return Err(p.err(
+                    p.pos,
+                    "嵌套规则 v0 支持 `&:hover` / `&:active` / `&:focus` / `&:disabled`",
+                ));
             }
             p.pos += 1;
             let rel = p.pos;
@@ -355,10 +370,11 @@ fn parse_rule_body(
                 "hover" => hover = Some(setters),
                 "active" => active = Some(setters),
                 "focus" => focus = Some(setters),
+                "disabled" => disabled = Some(setters),
                 other => {
                     return Err(p.err(
                         rel,
-                        format!("嵌套伪类支持 hover/active/focus,收到 `{other}`"),
+                        format!("嵌套伪类支持 hover/active/focus/disabled,收到 `{other}`"),
                     ));
                 }
             }
@@ -382,7 +398,7 @@ fn parse_rule_body(
         }
     }
     let base = parse_style_with_vars(source, &decls, offset, vars)?;
-    Ok((base, hover, active, focus))
+    Ok((base, hover, active, focus, disabled))
 }
 
 /// 解析声明串(内联 style="" 与简写属性也走这里;无变量环境)

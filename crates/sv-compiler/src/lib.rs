@@ -1334,14 +1334,42 @@ let count = $state(0i32);
         .expect("嵌套 &:focus 应编译成功");
         assert!(nested.contains("__fc"));
 
-        // `:disabled` **伪类样式**仍未接线(disabled 属性本身已支持,见
-        // disabled_attr_compiles),硬报错并指路支持哪些
-        let err = compile(
+        // `:disabled` 伪类样式已接线(A2 Phase 2 清账):镜像信号 __dis
+        // 驱动样式重算;与 disabled={expr} 同 effect 联动见
+        // disabled_pseudo_class_tracks_attr
+        let dis = compile(
             "<script></script><view class=\"b\" /><style>.b:disabled { gap: 1; }</style>",
             "c",
         )
-        .expect_err(":disabled 伪类样式尚未接线");
-        assert!(err.message.contains(":focus"), "{}", err.message);
+        .expect(":disabled 伪类应编译成功");
+        assert!(dis.contains("__dis"), "\n{dis}");
+        syn::parse_file(&dis).unwrap();
+    }
+
+    /// `:disabled` 伪类 × disabled={表达式}:同一 effect 既设节点禁用位又写
+    /// 镜像信号(样式重算的响应式依赖);嵌套 &:disabled 同认
+    #[test]
+    fn disabled_pseudo_class_tracks_attr() {
+        let src = r#"<script>
+let off = $state(false);
+</script>
+<view>
+  <button class="b" disabled={off}>钮</button>
+</view>
+<style>
+  .b { opacity: 1.0; &:disabled { opacity: 0.4; } }
+</style>
+"#;
+        let code = compile(src, "c").expect("应编译成功");
+        assert!(
+            code.contains("__dis . set (__d_now)") || code.contains("__dis.set(__d_now)"),
+            "disabled effect 应同步镜像信号:\n{code}"
+        );
+        assert!(
+            code.contains("__dis . get ()") || code.contains("__dis.get()"),
+            "样式重算应依赖镜像信号:\n{code}"
+        );
+        syn::parse_file(&code).unwrap();
     }
 
     #[test]

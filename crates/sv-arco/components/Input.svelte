@@ -27,17 +27,19 @@ $props {
        class:sz-large={size == "large"}
        class:st-error={!disabled && status == "error"}
        class:st-warning={!disabled && status == "warning"}
-       class:inp-off={disabled}
        bind:value={value} placeholder={placeholder} disabled={disabled} />
 
 <style>
 /*ARCO_TOKENS*/
 
-/* 常态:灰底 → hover 提亮 → 聚焦白底 + primary 描边 */
+/* 常态:灰底 → hover 提亮 → 聚焦白底 + primary 描边;禁用走 :disabled
+   伪类(A2 Phase 2 清账的首个真组件验收:跟随 disabled={表达式} 的镜像
+   信号重算,垫最后盖过 hover/focus) */
 .inp { radius: var(--border-radius-small);
   bg: var(--color-fill-2); fg: var(--color-text-1);
   &:hover { bg: var(--color-fill-3); }
-  &:focus { bg: var(--color-bg-2); border: 1px solid var(--primary-6); } }
+  &:focus { bg: var(--color-bg-2); border: 1px solid var(--primary-6); }
+  &:disabled { bg: var(--color-fill-2); fg: var(--color-text-4); cursor: not-allowed; } }
 
 .sz-mini { height: var(--size-mini); padding: 0 8px; font-size: var(--font-size-body-1); }
 .sz-small { height: var(--size-small); padding: 0 12px; font-size: var(--font-size-body-3); }
@@ -51,5 +53,4 @@ $props {
   &:hover { bg: var(--warning-2); }
   &:focus { bg: var(--color-bg-2); border: 1px solid var(--warning-6); } }
 
-.inp-off { bg: var(--color-fill-2); fg: var(--color-text-4); cursor: not-allowed; }
 </style>
