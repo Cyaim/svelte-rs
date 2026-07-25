@@ -16,16 +16,14 @@ let open = $state(false);
 </script>
 
 <view>
-  <view class="trigger" onclick={move || open = !open}>
-    <text class="trigger-text">{label} ▾</text>
-  </view>
+  <!-- 真 <button>:键盘可开;选项也是 button → 弹层开自动落焦第一项 +
+       Tab/方向键可走(框架 #49 行为,要求 focusable。复核 #84 时改) -->
+  <button class="trigger" onclick={move || open = !open}>{label} ▾</button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label={label}
            style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 120">
     {#each options as opt, i}
-      <view class="opt" onclick={move || { on_select(i as i32); open = false; }}>
-        <text class="opt-text">{opt}</text>
-      </view>
+      <button class="opt" onclick={move || { on_select(i as i32); open = false; }}>{opt}</button>
     {/each}
   </overlay>
 </view>
@@ -33,15 +31,14 @@ let open = $state(false);
 <style>
 /*ARCO_TOKENS*/
 
-.trigger { height: var(--size-default); padding: 0 16px;
-  radius: var(--border-radius-small); bg: var(--color-fill-2);
-  direction: row; align-items: center; cursor: pointer;
+.trigger { height: var(--size-default); padding: 0 16px; font-size: var(--font-size-body-3);
+  radius: var(--border-radius-small); bg: var(--color-fill-2); fg: var(--color-text-2);
+  cursor: pointer;
   &:hover { bg: var(--color-fill-3); }
   &:active { bg: var(--color-fill-4); } }
-.trigger-text { font-size: var(--font-size-body-3); fg: var(--color-text-2); }
 
-.opt { height: 36px; padding: 0 12px; direction: row; align-items: center;
-  cursor: pointer;
-  &:hover { bg: var(--color-fill-2); } }
-.opt-text { font-size: var(--font-size-body-3); fg: var(--color-text-1); }
+.opt { height: 36px; padding: 0 12px; font-size: var(--font-size-body-3);
+  bg: var(--color-bg-2); fg: var(--color-text-1); cursor: pointer;
+  &:hover { bg: var(--color-fill-2); }
+  &:focus { bg: var(--color-fill-2); } }
 </style>

@@ -14,20 +14,15 @@ let open = $state(false);
 </script>
 
 <view>
-  <view class="trigger" onclick={move || open = !open}>
-    <text class="trigger-text">{label}</text>
-  </view>
+  <!-- 真 <button> 触发与确认钮:Tab 可达 + Enter/Space 激活(复核 #84) -->
+  <button class="trigger" onclick={move || open = !open}>{label}</button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label={title}
            style="padding:16; gap:16; bg:#ffffff; border:1px solid #e5e6eb; radius:4">
     <text class="title">{title}</text>
     <view class="btns">
-      <view class="btn btn-cancel" onclick={|| open = false}>
-        <text class="btn-cancel-text">取消</text>
-      </view>
-      <view class="btn btn-ok" onclick={move || { on_ok(); open = false; }}>
-        <text class="btn-ok-text">确定</text>
-      </view>
+      <button class="btn btn-cancel" onclick={|| open = false}>取消</button>
+      <button class="btn btn-ok" onclick={move || { on_ok(); open = false; }}>确定</button>
     </view>
   </overlay>
 </view>
@@ -35,22 +30,18 @@ let open = $state(false);
 <style>
 /*ARCO_TOKENS*/
 
-.trigger { height: var(--size-default); padding: 0 16px;
-  radius: var(--border-radius-small); bg: var(--color-fill-2);
-  direction: row; align-items: center; cursor: pointer;
+.trigger { height: var(--size-default); padding: 0 16px; font-size: var(--font-size-body-3);
+  radius: var(--border-radius-small); bg: var(--color-fill-2); fg: var(--color-text-2);
+  cursor: pointer;
   &:hover { bg: var(--color-fill-3); } }
-.trigger-text { font-size: var(--font-size-body-3); fg: var(--color-text-2); }
 
 .title { font-size: var(--font-size-body-3); fg: var(--color-text-1); }
 
 .btns { direction: row; justify-content: flex-end; gap: 8px; }
-.btn { height: var(--size-mini); padding: 0 12px;
-  radius: var(--border-radius-small); cursor: pointer;
-  direction: row; align-items: center; }
-.btn-cancel { bg: var(--color-fill-2);
+.btn { height: var(--size-mini); padding: 0 12px; font-size: var(--font-size-body-1);
+  radius: var(--border-radius-small); cursor: pointer; }
+.btn-cancel { bg: var(--color-fill-2); fg: var(--color-text-2);
   &:hover { bg: var(--color-fill-3); } }
-.btn-cancel-text { font-size: var(--font-size-body-1); fg: var(--color-text-2); }
-.btn-ok { bg: var(--primary-6);
+.btn-ok { bg: var(--primary-6); fg: var(--color-white);
   &:hover { bg: var(--primary-5); } }
-.btn-ok-text { font-size: var(--font-size-body-1); fg: var(--color-white); }
 </style>

@@ -168,3 +168,53 @@ fn show_message_auto_dismisses() {
         );
     }
 }
+
+/// 复核 #85 补:键盘可达性——触发器/选项/模态钮都是真 button(focusable),
+/// 弹层开自动落焦第一项(#49 框架行为,要求 focusable 才生效)
+#[test]
+fn overlay_controls_are_keyboard_reachable() {
+    let doc = build(|d, root| {
+        dropdown(
+            d,
+            root,
+            DropdownProps {
+                label: "菜单".into(),
+                options: vec!["一".into(), "二".into()],
+                on_select: Rc::new(|_| {}),
+            },
+        );
+    });
+    let trigger = clickables(&doc)[0];
+    assert!(doc.focusable(trigger), "触发器应可聚焦(键盘可开)");
+    doc.click_handler(trigger).unwrap()();
+    let focused = doc.focused().expect("弹层开应自动落焦");
+    assert_ne!(focused, trigger, "焦点应落到第一个选项而非触发器");
+    assert!(doc.focusable(focused));
+}
+
+/// 复核 #85 补:show_message 不泄漏——消失后挂载子树整体回收,节点数回落
+#[test]
+fn show_message_reclaims_nodes() {
+    let doc = build(|_, _| {});
+    let baseline = doc.read(|i| i.nodes.len());
+    let d = doc.clone();
+    let root = doc.root();
+    let (_, _scope) = create_root(move || {
+        show_message(&d, root, "一闪而过", "info", 20);
+    });
+    assert!(doc.read(|i| i.nodes.len()) > baseline, "显示中节点应增多");
+    let t0 = std::time::Instant::now();
+    loop {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+        sv_ui::tasks::pump();
+        if doc.read(|i| i.nodes.len()) == baseline {
+            break; // 全量回收 ✓
+        }
+        assert!(
+            t0.elapsed() < std::time::Duration::from_secs(5),
+            "消失后节点应回落到基线(泄漏:{} > {baseline})\n树:{}",
+            doc.read(|i| i.nodes.len()),
+            doc.dump()
+        );
+    }
+}

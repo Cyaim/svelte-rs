@@ -864,11 +864,13 @@ impl Doc {
 
     /// 摘除并递归销毁整棵子树
     pub fn remove(&self, id: ViewId) {
-        let (blur_cb, parent) = {
+        let parent = {
             let mut inner = self.0.borrow_mut();
-            // 被删子树含焦点节点:清焦点并留住失焦回调(否则 if_block 重建
-            // 会留下悬空焦点)。回调在借用释放后再调
-            let mut blur_cb = None;
+            // 被删子树含焦点节点:**静默**清焦点(防 if_block 重建留悬空焦点),
+            // 但**不派发失焦回调**——浏览器同款(移除聚焦元素不发 blur 事件)。
+            // 此前照发回调曾致 panic:带 :focus 接线的节点随弹层销毁时,回调
+            // 写的 __fc 信号已随行作用域销毁(A5 复核 #85 查获,点选即崩)。
+            // 节点都没了,样式复原无意义;应用级 onblur 语义对齐 DOM:不发
             if let Some(f) = inner.focused {
                 let mut cur = Some(f);
                 let contained = loop {
@@ -879,7 +881,6 @@ impl Doc {
                     }
                 };
                 if contained {
-                    blur_cb = inner.nodes.get(f).and_then(|n| n.on_focus_change.clone());
                     inner.focused = None;
                 }
             }
@@ -895,11 +896,8 @@ impl Doc {
                 }
             }
             drop_subtree(&mut inner, id);
-            (blur_cb, parent)
+            parent
         };
-        if let Some(cb) = blur_cb {
-            cb(false);
-        }
         // `to: None` = 删除。父在借用块里就取好了(出了那个块节点已从
         // slotmap 消失,`nodes.get(id)` 只会返回 None)
         self.bump(dirty::DirtyItem::Structure {

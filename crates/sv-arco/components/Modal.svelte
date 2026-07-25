@@ -30,12 +30,10 @@ $props {
     </view>
     <view class="line" />
     <view class="foot">
-      <view class="btn btn-cancel" onclick={|| open = false}>
-        <text class="btn-cancel-text">{cancel_text}</text>
-      </view>
-      <view class="btn btn-ok" onclick={move || { on_ok(); open = false; }}>
-        <text class="btn-ok-text">{ok_text}</text>
-      </view>
+      <!-- 真 <button>:Tab 可达 + Enter/Space 激活(模态焦点陷阱要有可聚焦项,
+           复核 #84 时发现 view 版键盘用户只能 Esc) -->
+      <button class="btn btn-cancel" onclick={|| open = false}>{cancel_text}</button>
+      <button class="btn btn-ok" onclick={move || { on_ok(); open = false; }}>{ok_text}</button>
     </view>
   </overlay>
 </view>
@@ -50,15 +48,12 @@ $props {
 .content { padding: 24px 20px; }
 
 .foot { padding: 16px 20px; direction: row; justify-content: flex-end; gap: 12px; }
-.btn { height: var(--size-default); padding: 0 16px;
-  radius: var(--border-radius-small); cursor: pointer;
-  direction: row; align-items: center; }
-.btn-cancel { bg: var(--color-fill-2);
+.btn { height: var(--size-default); padding: 0 16px; font-size: var(--font-size-body-3);
+  radius: var(--border-radius-small); cursor: pointer; }
+.btn-cancel { bg: var(--color-fill-2); fg: var(--color-text-2);
   &:hover { bg: var(--color-fill-3); }
   &:active { bg: var(--color-fill-4); } }
-.btn-cancel-text { font-size: var(--font-size-body-3); fg: var(--color-text-2); }
-.btn-ok { bg: var(--primary-6);
+.btn-ok { bg: var(--primary-6); fg: var(--color-white);
   &:hover { bg: var(--primary-5); }
   &:active { bg: var(--primary-7); } }
-.btn-ok-text { font-size: var(--font-size-body-3); fg: var(--color-white); }
 </style>
