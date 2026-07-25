@@ -58,6 +58,8 @@ opener = { version = "0.7", features = ["reveal"], optional = true }
 muda = { version = "0.17", optional = true }
 # 系统托盘(内含 muda 做托盘菜单)。linux 需 gtk 事件线程,v0 不支持(warn)
 tray-icon = { version = "0.21", optional = true }
+# 全局快捷键(无焦点也触发;win/mac/x11,wayland 不支持是平台现实)
+global-hotkey = { version = "0.7", optional = true }
 
 [features]
 default = []
@@ -80,3 +82,5 @@ opener = ["dep:opener"]
 menu = ["dep:muda"]
 # 系统托盘(Electron Tray;托盘菜单复用 menu 的 MenuSpec)。linux v0 不支持
 tray = ["dep:tray-icon", "menu"]
+# 全局快捷键(Electron globalShortcut;窗口无焦点也触发)
+global-hotkey = ["dep:global-hotkey"]

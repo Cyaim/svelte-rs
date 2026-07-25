@@ -83,6 +83,21 @@ fn build(doc: &Doc, root: ViewId) {
                 let d = d.clone();
                 move || if let Some(c) = sv_shell::window_of(&d) { c.close(); }
             })>"关闭窗口"</button>
+            <button style(btn) on_click(|| {
+                // 运行期动态开窗:回调里随时开,新窗共享同一响应式运行时
+                sv_shell::open_window(
+                    sv_shell::WindowOptions {
+                        title: "动态开的窗".into(),
+                        inner_size: Some((360.0, 200.0)),
+                        ..Default::default()
+                    },
+                    |doc, root| {
+                        doc.update_style(root, |s| s.padding = 20.0.into());
+                        let t = doc.create_text("这是运行期 open_window 开出来的窗");
+                        doc.append(root, t);
+                    },
+                );
+            })>"开新窗"</button>
         </view>
         <text style(move |s| {
             s.fg = Some(if hover.get() { Color::rgb(0, 180, 42) } else { Color::rgb(120, 120, 130) });
@@ -208,8 +223,22 @@ fn build(doc: &Doc, root: ViewId) {
                 );
             });
         }
+        // 全局快捷键:Ctrl+Shift+K 抢焦点回本窗(窗口无焦点也触发)
+        {
+            let d = doc.clone();
+            let ok = sv_shell::hotkey::register_global_hotkey("Ctrl+Shift+K", move || {
+                if let Some(c) = sv_shell::window_of(&d) {
+                    c.set_minimized(false);
+                    c.focus();
+                }
+            });
+            if !ok {
+                println!("全局快捷键注册失败(被占用/平台不支持)");
+            }
+        }
         view! { doc, root =>
             <text style(|s| s.fg = Some(Color::rgb(120, 120, 130)))>{menu_msg.get()}</text>
+            <text style(|s| s.fg = Some(Color::rgb(120, 120, 130)))>"全局快捷键 Ctrl+Shift+K:唤回本窗"</text>
         }
     }
 

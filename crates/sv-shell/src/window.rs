@@ -357,6 +357,46 @@ thread_local! {
     /// WindowCtl::close 的待办(事件循环每帧兑现;见 close 的借用说明)
     pub(crate) static CLOSE_REQUESTS: RefCell<Vec<winit::window::WindowId>> =
         const { RefCell::new(Vec::new()) };
+    /// open_window 的待办(批末兑现成 Pane;BuildFn !Send,队列纯本线程)
+    static PENDING_OPEN: RefCell<Vec<(WindowOptions, crate::BuildFn)>> =
+        const { RefCell::new(Vec::new()) };
+    /// 催醒句柄(wire_globals 时装上;None = 事件循环未运行)
+    static OPEN_WAKER: RefCell<Option<winit::event_loop::EventLoopProxy<crate::UserEvent>>> =
+        const { RefCell::new(None) };
+}
+
+/// 事件循环启动时装催醒句柄(wire_globals 调)
+pub(crate) fn set_open_waker(proxy: winit::event_loop::EventLoopProxy<crate::UserEvent>) {
+    OPEN_WAKER.with(|w| *w.borrow_mut() = Some(proxy));
+}
+
+/// 取走全部待开窗请求(App 批末兑现)
+pub(crate) fn take_pending_open() -> Vec<(WindowOptions, crate::BuildFn)> {
+    PENDING_OPEN.with(|p| p.borrow_mut().split_off(0))
+}
+
+/// 运行期动态开新窗(Electron 运行期 `new BrowserWindow`;报告 29 §1.1 的
+/// 最后一个 ❌)。事件循环运行中随时可调(事件回调/菜单/托盘/热键里都行):
+/// 请求入 thread_local 队列 + 催醒事件循环,批末兑现成新 Pane。
+/// 新窗与既有窗共享同一线程内响应式运行时(跨窗联动照旧免费)。
+///
+/// 事件循环未运行(离屏路径 / `run_app` 之前)返回 false + warn。
+/// **`BuildFn` 是 `!Send`,本函数只能在事件循环线程调**(单线程模型下自然满足)。
+pub fn open_window(
+    options: WindowOptions,
+    build: impl FnOnce(&Doc, sv_ui::ViewId) + 'static,
+) -> bool {
+    let awake = OPEN_WAKER.with(|w| {
+        w.borrow().as_ref().map(|proxy| {
+            let _ = proxy.send_event(crate::UserEvent::Wake);
+        })
+    });
+    if awake.is_none() {
+        log::warn!("open_window:事件循环未运行(离屏路径?),请求被丢弃");
+        return false;
+    }
+    PENDING_OPEN.with(|p| p.borrow_mut().push((options, Box::new(build))));
+    true
 }
 
 /// 取一个 Doc 所属窗口的控制柄。

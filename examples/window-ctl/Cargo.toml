@@ -20,4 +20,5 @@ native = [
     "sv-shell/opener",
     "sv-shell/menu",
     "sv-shell/tray",
+    "sv-shell/global-hotkey",
 ]
