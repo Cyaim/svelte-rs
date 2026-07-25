@@ -109,6 +109,18 @@
   464B(预算从 448 上调)。稀有 `on_*`(enter/down/up/leave/scroll/context_menu/
   pointer_move/key/focus_change)都是每节点 16B 却绝大多数为 None——**再加处理器前**
   应把它们打包进一个 `Option<Box<Handlers>>`(百万控件下每节点省一大截),而非继续抬预算。
+- **Electron 对标六轮(#73–#78)复核记录(2026-07-25)**:三处修正——
+  ① **新模块 rustdoc 链接会红 CI 文档门禁**(menu/hotkey/window 的模块文档:
+  `pub mod` 外层 `///` 与内层 `//!` 合并后链接解析域错乱 + 中文括号紧跟 `[]`
+  被当 markdown 链接目标)。**教训:新增带文档的模块后,本地过一遍
+  `RUSTDOCFLAGS=… cargo doc --all-features`,别等 CI**;
+  ② 菜单事件路由次序:右键(刚弹出)必须**先于**应用菜单,否则共用 id 被
+  菜单栏截胡(已修:CONTEXT → APP → TRAY);
+  ③ **多窗菜单同 id 限制**(muda 通道只带 item id 不带窗):多个窗的菜单请
+  用各自前缀 id(`"a:open"`),同 id 路由到先注册窗——文档已警示,结构性
+  解法(per-menu 通道)muda 上游不提供,先记账。
+  另:public_api.rs 补窗口面外部可命名守卫;同窗二次 set_app_menu 已核实为
+  整体替换语义(Windows SetMenu / 新 Menu 实例,无 AlreadyInitialized 路径)。
 - **仍缺(调研 28,sv-arco 补不了、须框架本体)**:`:disabled` 伪类样式(见上,Phase 2)、
   拖放(drag-and-drop 高层协议)/触屏/键盘滚动环、视觉字重/字体族/图标/grid/阴影、
   a11y 角色层、i18n locale。
