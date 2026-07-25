@@ -3722,6 +3722,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "window-ctl"
+version = "0.1.0"
+dependencies = [
+ "sv-macro",
+ "sv-reactive",
+ "sv-shell",
+ "sv-ui",
+]
+
+[[package]]
 name = "windows"
 version = "0.62.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"

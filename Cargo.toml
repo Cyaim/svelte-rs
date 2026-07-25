@@ -25,6 +25,7 @@ members = [
     "examples/arco-gallery",
     "examples/multiclosure-check",
     "examples/multi-window",
+    "examples/window-ctl",
 ]
 
 [workspace.package]

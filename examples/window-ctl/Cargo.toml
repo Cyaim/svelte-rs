@@ -1,0 +1,11 @@
+[package]
+name = "window-ctl"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[dependencies]
+sv-macro = { workspace = true }
+sv-reactive = { workspace = true }
+sv-shell = { workspace = true }
+sv-ui = { workspace = true }

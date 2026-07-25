@@ -17,8 +17,15 @@ mod render;
 mod text;
 #[cfg(feature = "backend-vello")]
 mod vello_backend;
+mod window;
 
 pub use a11y::{A11yCache, build_tree_update, dispatch_action, incremental_tree_update};
+// 窗口属性控制面(报告 29 §1.1;Electron BrowserWindow 对标):创建时
+// WindowOptions,运行期 window_of(doc) → WindowCtl;OS 文件拖入 + 系统主题回调
+pub use window::{
+    ColorTheme, FileDropEvent, MonitorInfo, WindowCtl, WindowOptions, set_on_file_drop,
+    set_on_theme_change, window_of,
+};
 pub use animation::{frame, frame_count, register_frames, unregister};
 // 矢量动画(Lottie):feature `lottie`。资产类型 + 注册 API 随之进出。
 // 下游用 `Lottie::from_slice` 解析后交给 `register_vector`
@@ -60,7 +67,6 @@ use std::num::NonZeroU32;
 use std::sync::Arc;
 
 use winit::application::ApplicationHandler;
-use winit::dpi::LogicalSize;
 use winit::event::{ElementState, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{Key as WinitKey, ModifiersState, NamedKey};
@@ -244,9 +250,9 @@ struct Pane {
 /// **事件循环级状态**(全应用一份),持有各窗 `Pane`。
 struct App {
     backend: Backend,
-    /// 未建的窗口(标题 + 建树闭包):`resumed` 首次触发时逐个兑现成 `Pane`。
-    /// `run_app` 放一个,`run_multi` 放 N 个。
-    pending: Vec<(String, BuildFn)>,
+    /// 未建的窗口(创建时属性 + 建树闭包):`resumed` 首次触发时逐个兑现成
+    /// `Pane`。`run_app` 放一个,`run_multi`/`run_multi_with` 放 N 个。
+    pending: Vec<(window::WindowOptions, BuildFn)>,
     windows: std::collections::HashMap<WindowId, Pane>,
     /// 全局单例(frame_scheduler/waker/clipboard)是否已装(建首个窗时装一次)
     globals_wired: bool,
@@ -677,14 +683,12 @@ impl App {
     fn create_pane(
         &mut self,
         event_loop: &ActiveEventLoop,
-        title: String,
+        options: window::WindowOptions,
         build: BuildFn,
     ) -> Option<(WindowId, Pane)> {
-        // AccessKit 要求:adapter 必须在窗口首次可见前创建 → 先隐身建窗
-        let attrs = Window::default_attributes()
-            .with_title(title)
-            .with_inner_size(LogicalSize::new(480.0, 400.0))
-            .with_visible(false);
+        // AccessKit 要求:adapter 必须在窗口首次可见前创建 → to_attributes
+        // 恒 visible:false 先隐身建窗,adapter 建好后再翻开
+        let attrs = options.to_attributes();
         let window = match event_loop.create_window(attrs) {
             Ok(w) => Arc::new(w),
             Err(e) => {
@@ -724,6 +728,9 @@ impl App {
 
         // 每窗一棵 Doc + 一个 root(建树期 effect 首跑同步执行,ADR-1)
         let doc = Doc::new();
+        // 窗口控制注册表:**先登记再 build**——build 闭包里就能
+        // `window_of(doc)` 拿控制柄(改标题/查显示器等)
+        window::register_window(doc.key(), window.clone());
         let scope = {
             let d = doc.clone();
             let (_, scope) = create_root(move || build(&d, d.root()));
@@ -808,8 +815,8 @@ impl ApplicationHandler<UserEvent> for App {
         }
         self.wire_globals();
         // 兑现 pending 里的每个窗口(run_app 放一个,run_multi 放 N 个)
-        for (title, build) in std::mem::take(&mut self.pending) {
-            match self.create_pane(event_loop, title, build) {
+        for (options, build) in std::mem::take(&mut self.pending) {
+            match self.create_pane(event_loop, options, build) {
                 Some((id, pane)) => {
                     self.windows.insert(id, pane);
                 }
@@ -880,6 +887,12 @@ impl ApplicationHandler<UserEvent> for App {
             Some(wake) => event_loop.set_control_flow(ControlFlow::WaitUntil(wake)),
             None => event_loop.set_control_flow(ControlFlow::Wait),
         }
+        // WindowCtl::close 的兑现:回调里不能当场拆正在派发的 Pane(借用),
+        // 标记攒到这里(每轮事件批末尾)统一关
+        let requested: Vec<WindowId> = window::CLOSE_REQUESTS.with(|c| c.borrow_mut().split_off(0));
+        for id in requested {
+            self.close_window(event_loop, id);
+        }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -889,15 +902,25 @@ impl ApplicationHandler<UserEvent> for App {
         }
         // 关窗:移除该 Pane;**最后一个**窗关掉才退事件循环(多窗语义)
         if matches!(event, WindowEvent::CloseRequested) {
-            self.windows.remove(&id);
-            if self.windows.is_empty() {
-                event_loop.exit();
-            }
+            self.close_window(event_loop, id);
             return;
         }
         let (epoch, show_fps) = (self.epoch, self.show_fps);
         if let Some(pane) = self.windows.get_mut(&id) {
             pane.handle_window_event(event, epoch, show_fps);
+        }
+    }
+}
+
+impl App {
+    /// 关一个窗(点 ✕ 与 `WindowCtl::close` 共用):移除 Pane、注销窗口/
+    /// 回调注册表(防 Doc key 指针复用串台),最后一窗关掉退事件循环
+    fn close_window(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
+        if let Some(pane) = self.windows.remove(&id) {
+            window::unregister_window(pane.doc.key());
+        }
+        if self.windows.is_empty() {
+            event_loop.exit();
         }
     }
 }
@@ -1181,18 +1204,44 @@ impl Pane {
                     h(lx, ly);
                 }
             }
+            // OS 文件拖入(报告 29 §3 事件面 #1):窗口级回调(winit 不给光标
+            // 坐标)。多文件 = 逐文件各一次事件
+            WindowEvent::DroppedFile(path) => {
+                window::dispatch_file_drop(self.doc.key(), window::FileDropEvent::Dropped(path));
+            }
+            WindowEvent::HoveredFile(path) => {
+                window::dispatch_file_drop(self.doc.key(), window::FileDropEvent::Hovered(path));
+            }
+            WindowEvent::HoveredFileCancelled => {
+                window::dispatch_file_drop(self.doc.key(), window::FileDropEvent::HoveredCancelled);
+            }
+            // 系统亮暗主题切换(Electron nativeTheme 对标的事件面)
+            WindowEvent::ThemeChanged(theme) => {
+                window::dispatch_theme_change(self.doc.key(), theme.into());
+            }
             _ => {}
         }
     }
 }
 
 /// 开窗运行一个 sv 应用(单窗)。`build` 在窗口就绪后执行一次,之后一切更新由
-/// signal 驱动。多窗体见 [`run_multi`]。
+/// signal 驱动。多窗体见 [`run_multi`];要控制创建时窗口属性(尺寸/约束/
+/// 无边框/置顶/图标…)用 [`run_app_with`]。
 pub fn run_app(
     title: &str,
     build: impl FnOnce(&Doc, ViewId) + 'static,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    run_windows(vec![(title.to_string(), Box::new(build) as BuildFn)])
+    run_app_with(window::WindowOptions::titled(title), build)
+}
+
+/// [`run_app`] 的全属性版:创建时窗口属性由 [`WindowOptions`] 指定
+/// (Electron `new BrowserWindow(options)` 对标)。运行期控制用
+/// [`window_of`] 取 [`WindowCtl`]。
+pub fn run_app_with(
+    options: window::WindowOptions,
+    build: impl FnOnce(&Doc, ViewId) + 'static,
+) -> Result<(), Box<dyn std::error::Error>> {
+    run_windows(vec![(options, Box::new(build) as BuildFn)])
 }
 
 /// **多窗体启动**:一次开 N 个窗口,各自一棵 UI 树。所有 `build` 共享同一**线程内**
@@ -1211,12 +1260,26 @@ pub fn run_app(
 /// (运行期动态开窗留作后续:`BuildFn` 是 `!Send`,不能走 `EventLoopProxy`;
 /// 需 thread_local BuildFn 队列 + 无载荷唤醒。首发的多窗经本函数启动即建。)
 pub fn run_multi(windows: Vec<(String, BuildFn)>) -> Result<(), Box<dyn std::error::Error>> {
+    run_windows(
+        windows
+            .into_iter()
+            .map(|(title, build)| (window::WindowOptions::titled(title), build))
+            .collect(),
+    )
+}
+
+/// [`run_multi`] 的全属性版:每个窗各带一份 [`WindowOptions`]
+pub fn run_multi_with(
+    windows: Vec<(window::WindowOptions, BuildFn)>,
+) -> Result<(), Box<dyn std::error::Error>> {
     run_windows(windows)
 }
 
 /// [`run_app`] / [`run_multi`] 的共同实现:建事件循环、装剪贴板、把待建窗口
 /// (`pending`)交给 [`App`],由 `resumed` 兑现。
-fn run_windows(pending: Vec<(String, BuildFn)>) -> Result<(), Box<dyn std::error::Error>> {
+fn run_windows(
+    pending: Vec<(window::WindowOptions, BuildFn)>,
+) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoop::<UserEvent>::with_user_event()
         .build()
         .map_err(|e| ShellError::EventLoop(e.to_string()))?;
