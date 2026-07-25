@@ -60,7 +60,9 @@ struct PathLexer<'a> {
 
 impl<'a> PathLexer<'a> {
     fn skip_sep(&mut self) {
-        while self.pos < self.s.len() && matches!(self.s[self.pos], b' ' | b',' | b'\n' | b'\t' | b'\r') {
+        while self.pos < self.s.len()
+            && matches!(self.s[self.pos], b' ' | b',' | b'\n' | b'\t' | b'\r')
+        {
             self.pos += 1;
         }
     }
@@ -115,7 +117,8 @@ impl<'a> PathLexer<'a> {
         }
         let text = std::str::from_utf8(&s[start..p]).map_err(|_| "非 ASCII".to_string())?;
         self.pos = p;
-        text.parse::<f32>().map_err(|e| format!("数字 `{text}`: {e}"))
+        text.parse::<f32>()
+            .map_err(|e| format!("数字 `{text}`: {e}"))
     }
 
     /// 弧标志位:恰一个 '0'/'1'(可与后续数字粘连,不能按 number 读)
@@ -133,7 +136,6 @@ impl<'a> PathLexer<'a> {
             _ => Err(format!("位置 {} 处期望弧标志 0/1", self.pos)),
         }
     }
-
 }
 
 /// 端点参数化弧 → 三次贝塞尔序列(SVG 1.1 附录 F.6;拆 ≤90° 段)。
@@ -367,11 +369,23 @@ mod tests {
     fn arco_icon_paths_all_parse() {
         let cases: &[(&str, &str)] = &[
             ("check", "M41.678 11.05 19.05 33.678 6.322 20.95"),
-            ("close", "M9.857 9.858 24 24m0 0 14.142 14.142M24 24 38.142 9.858M24 24 9.857 38.142"),
+            (
+                "close",
+                "M9.857 9.858 24 24m0 0 14.142 14.142M24 24 38.142 9.858M24 24 9.857 38.142",
+            ),
             ("down", "M39.6 17.443 24.043 33 8.487 17.443"),
-            ("loading", "M42 24c0 9.941-8.059 18-18 18S6 33.941 6 24 14.059 6 24 6"),
-            ("check-circle-fill", "M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm10.207-24.379a1 1 0 0 0 0-1.414l-1.414-1.414a1 1 0 0 0-1.414 0L22 26.172l-4.878-4.88a1 1 0 0 0-1.415 0l-1.414 1.415a1 1 0 0 0 0 1.414l7 7a1 1 0 0 0 1.414 0l11.5-11.5Z"),
-            ("info-circle-fill", "M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm2-30a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-2Zm0 17h1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h1v-8a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v11Z"),
+            (
+                "loading",
+                "M42 24c0 9.941-8.059 18-18 18S6 33.941 6 24 14.059 6 24 6",
+            ),
+            (
+                "check-circle-fill",
+                "M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm10.207-24.379a1 1 0 0 0 0-1.414l-1.414-1.414a1 1 0 0 0-1.414 0L22 26.172l-4.878-4.88a1 1 0 0 0-1.415 0l-1.414 1.415a1 1 0 0 0 0 1.414l7 7a1 1 0 0 0 1.414 0l11.5-11.5Z",
+            ),
+            (
+                "info-circle-fill",
+                "M24 44c11.046 0 20-8.954 20-20S35.046 4 24 4 4 12.954 4 24s8.954 20 20 20Zm2-30a1 1 0 0 0-1-1h-2a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h2a1 1 0 0 0 1-1v-2Zm0 17h1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-6a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h1v-8a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v11Z",
+            ),
         ];
         for (name, d) in cases {
             let segs = parse_svg_path(d).unwrap_or_else(|e| panic!("{name}: {e}"));
@@ -384,7 +398,10 @@ mod tests {
                     IconSeg::Close => vec![],
                 };
                 for v in pts {
-                    assert!(v.is_finite() && (-24.0..=72.0).contains(&v), "{name} 飞点:{v}");
+                    assert!(
+                        v.is_finite() && (-24.0..=72.0).contains(&v),
+                        "{name} 飞点:{v}"
+                    );
                 }
             }
         }
@@ -408,8 +425,14 @@ mod tests {
                 IconSeg::CubicTo(x1, y1, x2, y2, x, y) => {
                     for t in [0.25f32, 0.5, 0.75, 1.0] {
                         let u = 1.0 - t;
-                        let bx = u * u * u * px + 3.0 * u * u * t * x1 + 3.0 * u * t * t * x2 + t * t * t * x;
-                        let by = u * u * u * py + 3.0 * u * u * t * y1 + 3.0 * u * t * t * y2 + t * t * t * y;
+                        let bx = u * u * u * px
+                            + 3.0 * u * u * t * x1
+                            + 3.0 * u * t * t * x2
+                            + t * t * t * x;
+                        let by = u * u * u * py
+                            + 3.0 * u * u * t * y1
+                            + 3.0 * u * t * t * y2
+                            + t * t * t * y;
                         (minx, miny) = (minx.min(bx), miny.min(by));
                         (maxx, maxy) = (maxx.max(bx), maxy.max(by));
                     }
@@ -419,7 +442,10 @@ mod tests {
             }
         }
         for (got, want) in [(minx, 4.0), (miny, 4.0), (maxx, 44.0), (maxy, 44.0)] {
-            assert!((got - want).abs() < 0.5, "圆包围盒偏差:got {got} want {want}");
+            assert!(
+                (got - want).abs() < 0.5,
+                "圆包围盒偏差:got {got} want {want}"
+            );
         }
     }
 
@@ -430,9 +456,15 @@ mod tests {
         assert!(parse_svg_path("M.5.5L1.5.5").is_ok(), "双小数点分隔");
         assert!(parse_svg_path("M0 0a1 1 0 011 1").is_ok(), "弧标志粘连");
         assert!(parse_svg_path("M0 0X9").is_err(), "未知命令应报错");
-        assert!(parse_svg_path("L1 2").is_ok(), "非 M 开头(宽容:当前点起于原点)");
+        assert!(
+            parse_svg_path("L1 2").is_ok(),
+            "非 M 开头(宽容:当前点起于原点)"
+        );
         // 复核 #91:Z 后跟数字曾零消费死循环——必须**立即**报错
-        assert!(parse_svg_path("M0 0Z5").is_err(), "Z 带参应报错(修前死循环)");
+        assert!(
+            parse_svg_path("M0 0Z5").is_err(),
+            "Z 带参应报错(修前死循环)"
+        );
         assert!(parse_svg_path("M0 0z-1z").is_err(), "z 带参同样");
         assert!(parse_svg_path("M0 0L1 2Z").is_ok(), "正常 Z 收尾不受影响");
         assert!(parse_svg_path("M0 0ZM1 1Z").is_ok(), "Z 后接新子路径合法");

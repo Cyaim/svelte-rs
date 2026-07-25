@@ -197,10 +197,7 @@ pub fn clipboard_image() -> Option<(Vec<u8>, u32, u32)> {
 #[cfg(feature = "clipboard-image")]
 pub fn set_clipboard_image(rgba: &[u8], w: u32, h: u32) -> bool {
     if rgba.len() != (w as usize) * (h as usize) * 4 {
-        log::warn!(
-            "图片剪贴板:字节数 {} ≠ {w}×{h}×4,拒绝写入",
-            rgba.len()
-        );
+        log::warn!("图片剪贴板:字节数 {} ≠ {w}×{h}×4,拒绝写入", rgba.len());
         return false;
     }
     with_image_clipboard(|c| {

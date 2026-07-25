@@ -70,15 +70,7 @@ pub fn show_message(
     // 复核 #84/#85 的两版教训:直接 await_block 会永久留下包装/计时容器;
     // 从挂载作用域自己的 effect 里拆自己有自毁风险——完成回调必须在作用域外
     let mounted = sv_ui::mount(doc, parent, move |d, host| {
-        message(
-            d,
-            host,
-            MessageProps {
-                open,
-                text,
-                status,
-            },
-        );
+        message(d, host, MessageProps { open, text, status });
     });
     sv_ui::tasks::spawn(
         async move {

@@ -61,7 +61,11 @@ fn steps_clamp_and_sync_text() {
     assert_eq!(b.len(), 2);
     doc.click_handler(b[1]).unwrap()(); // +2
     assert_eq!(value.get(), 7);
-    assert_eq!(doc.input_value(field(&doc)).as_deref(), Some("7"), "文本应同步");
+    assert_eq!(
+        doc.input_value(field(&doc)).as_deref(),
+        Some("7"),
+        "文本应同步"
+    );
     doc.click_handler(b[1]).unwrap()(); // +2 → 钳到 8
     assert_eq!(value.get(), 8, "上钳 max");
     doc.click_handler(b[0]).unwrap()(); // -2

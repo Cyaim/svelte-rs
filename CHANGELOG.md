@@ -258,6 +258,19 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 修复
 
+- **原生集成合入后的 CI 门禁五道红(2026-07-26)**:① sv-arco/sv-compiler
+  十余文件欠 rustfmt 账,补平;② `examples/window-ctl` 漏 `license.workspace`,
+  cargo-deny 按 unlicensed 拦下;③ GTK3 绑定家族(gdk/atk/gtk/-sys/gtk3-macros
+  + 构建期 proc-macro-error)的 unmaintained 通告在 deny.toml 登记放行——
+  **不是漏洞**,tauri 生态(muda/tray-icon/rfd)整体钉在 GTK3,复查期 2026-10-25;
+  ④ ubuntu-24.04 runner 镜像**不再预装 libgtk-3-dev**,msrv/docs/lint 三道
+  `--all-features` 与 features 原生道全数在 glib-sys 构建期红掉——四道补装
+  gtk/xdo/appindicator 的 -dev 包(features 道按矩阵行条件装,另两行不多花 apt);
+  ⑤ features 道的 rust-cache key 直接用特性串,而 actions/cache 的 key **不准
+  含逗号**,`lottie,pag` 与原生道的缓存自始静默失效——矩阵改 flags/key 双字段。
+  另:muda 的 NSMenu 主线程断言使 `build_menu_tolerates_bad_accelerator` 在
+  macOS 测试线程必炸,且崩溃会串进 app::tests 崩溃钩子测试的目录连坐一片,
+  该测试 cfg 掉 macOS(运行期构建菜单都在主线程,生产路径不受影响)。
 - **`disabled` 交互门的焦点面两处漏**(2026-07-25 逐行复核查获):① Tab 环
   (`focus_next`/`focus_prev`)会落在禁用节点上——内部 `focusables()` 遍历读的
   是裸 `focusable` 字段,没过公开 getter 的禁用门;② 获焦期间被禁用不清焦点,

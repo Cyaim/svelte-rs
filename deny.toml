@@ -41,6 +41,25 @@ ignore = [
     # 用途是画标题栏文字。**与本仓库的文本栈无关**(我们走 Parley/swash),
     # 我们没有任何一行代码调用它。
     { id = "RUSTSEC-2026-0192", reason = "winit 的 Linux CSD 标题栏字体链;无安全升级版;与本仓库文本栈无关" },
+    # ---- gtk-rs GTK3 绑定家族:unmaintained(**不是漏洞**,是 gtk-rs 团队
+    # 弃管 GTK3 绑定转投 GTK4)。引入路径:原生集成 feature 的 **Linux 半边**
+    # (rfd 的 gtk3 后端 + muda/tray-icon 的 linux 实现),全部默认关;
+    # win/mac 构建根本不含这棵树(deny 的 targets 含 linux 所以照得到)。
+    # **没有我们能自己走的升级路**:tauri 生态(muda/tray-icon/rfd)整体
+    # 还钉在 GTK3,GTK4 迁移是上游 roadmap 里的事;rfd 换 xdg-portal 后端
+    # 则要拖进整个 async-std 运行时(Cargo.toml 里写了为何不要)。
+    # 复查日期:**2026-10-25**(登记于 2026-07-26)。到期看 muda/tray-icon/rfd
+    # 有没有出 GTK4/portal 路线,能删就删。
+    { id = "RUSTSEC-2024-0412", reason = "gdk:gtk-rs GTK3 家族 unmaintained;tauri 生态上游钉 GTK3;仅 Linux 原生集成 feature" },
+    { id = "RUSTSEC-2024-0413", reason = "atk:同上" },
+    { id = "RUSTSEC-2024-0415", reason = "gtk:同上" },
+    { id = "RUSTSEC-2024-0416", reason = "atk-sys:同上" },
+    { id = "RUSTSEC-2024-0418", reason = "gdk-sys:同上" },
+    { id = "RUSTSEC-2024-0419", reason = "gtk3-macros:同上" },
+    { id = "RUSTSEC-2024-0420", reason = "gtk-sys:同上" },
+    # proc-macro-error unmaintained:gtk3-macros 的构建期 proc-macro 依赖,
+    # 随上面整棵 GTK3 树进出——树在它在,树走它走,不单独治
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error:gtk3-macros 构建期依赖,随 GTK3 树进出" },
 ]
 
 [licenses]

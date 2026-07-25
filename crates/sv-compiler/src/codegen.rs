@@ -1841,7 +1841,9 @@ impl Cg<'_> {
                         ));
                     };
                     match value.as_str() {
-                        "below" | "above" | "left" | "right" | "center" | "top" => side = value.clone(),
+                        "below" | "above" | "left" | "right" | "center" | "top" => {
+                            side = value.clone()
+                        }
                         other => {
                             return Err(CompileError::at_offset(
                                 self.source,

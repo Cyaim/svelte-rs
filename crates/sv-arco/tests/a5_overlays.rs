@@ -43,7 +43,10 @@ fn dropdown_opens_selects_and_closes() {
     doc.click_handler(trigger).unwrap()();
     assert!(doc.dump().contains("新建"), "点开后选项应在树上");
     // 选第二项
-    let opts: Vec<_> = clickables(&doc).into_iter().filter(|id| *id != trigger).collect();
+    let opts: Vec<_> = clickables(&doc)
+        .into_iter()
+        .filter(|id| *id != trigger)
+        .collect();
     doc.click_handler(opts[1]).unwrap()();
     assert_eq!(picked.get(), 1, "应报选中下标");
     assert!(!doc.dump().contains("新建"), "选毕应关闭");
@@ -66,7 +69,10 @@ fn select_binds_selected_and_shows_choice() {
     assert!(doc.dump().contains("请选择"), "未选应显示 placeholder");
     let trigger = clickables(&doc)[0];
     doc.click_handler(trigger).unwrap()();
-    let opts: Vec<_> = clickables(&doc).into_iter().filter(|id| *id != trigger).collect();
+    let opts: Vec<_> = clickables(&doc)
+        .into_iter()
+        .filter(|id| *id != trigger)
+        .collect();
     doc.click_handler(opts[1]).unwrap()();
     assert_eq!(selected.get(), 1);
     assert!(doc.dump().contains("乙"), "选框应显示选中项");
@@ -96,7 +102,10 @@ fn modal_ok_fires_and_closes() {
         );
     });
     let dump = doc.dump();
-    assert!(dump.contains("确认操作") && dump.contains("内容体"), "\n{dump}");
+    assert!(
+        dump.contains("确认操作") && dump.contains("内容体"),
+        "\n{dump}"
+    );
     // 确定钮 = 文案「确定」所在可点项:两钮取后者(取消在前)
     let btns = clickables(&doc);
     doc.click_handler(btns[btns.len() - 1]).unwrap()();
@@ -125,7 +134,10 @@ fn popconfirm_confirms() {
     assert!(doc.dump().contains("确认删除吗"), "气泡应打开");
     let btns = clickables(&doc);
     doc.click_handler(btns[btns.len() - 1]).unwrap()();
-    assert!(fired.get() && !doc.dump().contains("确认删除吗"), "确定后回调 + 关闭");
+    assert!(
+        fired.get() && !doc.dump().contains("确认删除吗"),
+        "确定后回调 + 关闭"
+    );
 }
 
 #[test]
