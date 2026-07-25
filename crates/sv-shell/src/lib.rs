@@ -12,6 +12,8 @@
 mod a11y;
 mod animation;
 mod damage;
+/// 原生桌面集成门面(对话框/通知/外链;各自 feature,默认全关)
+pub mod native;
 mod paint;
 mod render;
 mod text;

@@ -90,6 +90,47 @@ fn build(doc: &Doc, root: ViewId) {
         <text style(|s| s.fg = Some(Color::rgb(120, 120, 130)))>"系统主题: " {theme.get()}</text>
     }
 
+    // 原生集成(--features native):对话框 / 通知 / 外链
+    #[cfg(feature = "native")]
+    {
+        let picked = state(String::from("(未选择)"));
+        let btn2 = |s: &mut Style| {
+            s.padding = 8.0.into();
+            s.corner_radius = 6.0;
+            s.bg = Some(Color::rgb(0, 180, 42));
+            s.fg = Some(Color::WHITE);
+        };
+        view! { doc, root =>
+            <view style(|s| { s.direction = Direction::Row; s.gap = 8.0; })>
+                <button style(btn2) on_click(move || {
+                    let opts = sv_shell::native::FileDialogOptions {
+                        title: Some("选个文件".into()),
+                        ..Default::default()
+                    };
+                    if let Some(p) = sv_shell::native::pick_file(&opts) {
+                        picked.set(format!("选中:{}", p.display()));
+                    }
+                })>"打开文件…"</button>
+                <button style(btn2) on_click(|| {
+                    sv_shell::native::notify("svelte-rs", "一条系统通知(Electron Notification 对标)");
+                })>"发通知"</button>
+                <button style(btn2) on_click(|| {
+                    sv_shell::native::open_external("https://github.com");
+                })>"开外链"</button>
+                <button style(btn2) on_click(|| {
+                    if sv_shell::native::confirm("确认框", "OK/Cancel 二选一?") {
+                        sv_shell::native::message(
+                            "消息框",
+                            "你点了 OK",
+                            sv_shell::native::MessageLevel::Info,
+                        );
+                    }
+                })>"消息框"</button>
+            </view>
+            <text style(|s| s.fg = Some(Color::rgb(120, 120, 130)))>{picked.get()}</text>
+        }
+    }
+
     // 显示器信息打到 stdout(离屏无窗则跳过)
     if let Some(ctl) = sv_shell::window_of(doc) {
         for (i, m) in ctl.monitors().iter().enumerate() {

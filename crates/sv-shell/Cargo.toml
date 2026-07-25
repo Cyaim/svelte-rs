@@ -44,6 +44,15 @@ taffy = { version = "0.12", default-features = false, features = ["std", "flexbo
 parley = "0.11"
 accesskit = "0.24"
 accesskit_winit = "0.33"
+# ---- 原生桌面集成(Electron 对标 R2;全部可选,见 [features]) ----
+# 原生文件/消息对话框。default-features=false + gtk3:xdg-portal 后端会拖进
+# async-std 整个运行时,gtk3 只在 linux 生效(win/mac 恒系统原生)
+rfd = { version = "0.15", default-features = false, features = ["gtk3"], optional = true }
+# 系统通知(win: WinRT toast / mac: NSUserNotification / linux: dbus)。
+# 上限 <4.12:4.18 起要求 rustc 1.89,破本仓 MSRV 1.88(见 workspace rust-version)
+notify-rust = { version = ">=4.11.7, <4.12", optional = true }
+# 打开外链 / 文件管理器定位("reveal")
+opener = { version = "0.7", features = ["reveal"], optional = true }
 
 [features]
 default = []
@@ -53,3 +62,11 @@ lottie = ["dep:sv-lottie"]
 # PAG 位图序列动画(register_pag/register_pag_webp)。默认关。
 pag = ["dep:sv-pag", "dep:image-webp"]
 backend-vello = ["dep:vello", "dep:pollster"]
+# 原生桌面集成(Electron 对标 R2,`native` 模块;默认全关——依赖卫生同 lottie/pag):
+# 原生文件/消息对话框(Electron dialog)。linux 走 gtk3 后端(避免 xdg-portal 拖
+# async-std 运行时);win/mac 系统原生,gtk3 feature 对其无副作用
+dialogs = ["dep:rfd"]
+# 系统通知(Electron Notification)
+notifications = ["dep:notify-rust"]
+# 打开外链/文件管理器定位(Electron shell.openExternal/showItemInFolder)
+opener = ["dep:opener"]
