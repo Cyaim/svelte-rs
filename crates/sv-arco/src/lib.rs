@@ -37,6 +37,9 @@ include!(concat!(env!("OUT_DIR"), "/radio_group.rs"));
 include!(concat!(env!("OUT_DIR"), "/switch.rs"));
 include!(concat!(env!("OUT_DIR"), "/input.rs"));
 include!(concat!(env!("OUT_DIR"), "/input_number.rs"));
+/// arco 图标(A3:vendored `d` 原文 + 运行期解析;线性/填充两系)
+pub mod icons;
+
 // A6 数据重件
 include!(concat!(env!("OUT_DIR"), "/table.rs"));
 include!(concat!(env!("OUT_DIR"), "/tree.rs"));

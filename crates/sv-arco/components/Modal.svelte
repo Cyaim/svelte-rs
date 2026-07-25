@@ -23,7 +23,15 @@ $props {
   <overlay open={open} anchor="center" modal ondismiss={|| open = false}
            aria-label={title}
            style="bg:#ffffff; radius:4; min-width: 480">
-    <view class="head"><text class="head-text">{title}</text></view>
+    <view class="head">
+      <view class="head-pad" />
+      <text class="head-text">{title}</text>
+      <!-- ✕(A3 图标回填):点击关闭;左侧等宽垫片保标题光学居中 -->
+      <view class="x" aria-label="关闭" onclick={|| open = false}
+            {@attach |d: &sv_ui::Doc, id: sv_ui::ViewId| {
+                crate::icons::mount_icon(d, id, crate::icons::close(), 14.0);
+            }} />
+    </view>
     <view class="line" />
     <view class="content">
       {@render children()}
@@ -41,8 +49,13 @@ $props {
 <style>
 /*ARCO_TOKENS*/
 
-.head { height: 48px; padding: 0 20px; align-items: center; justify-content: center; }
+.head { height: 48px; padding: 0 20px; direction: row;
+  align-items: center; justify-content: space-between; }
+.head-pad { width: 22px; }
 .head-text { font-size: var(--font-size-title-1); fg: var(--color-text-1); }
+.x { padding: 4px; radius: var(--border-radius-small); fg: var(--color-text-2);
+  cursor: pointer;
+  &:hover { bg: var(--color-fill-2); } }
 .line { height: 1px; bg: var(--gray-3); }
 
 .content { padding: 24px 20px; }

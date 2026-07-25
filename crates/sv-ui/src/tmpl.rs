@@ -542,6 +542,9 @@ fn stamp_node(doc: &Doc, parent: ViewId, node: &TNode, binders: &[Binder]) {
                 ElementKind::Button => doc.create_button(label),
                 ElementKind::Checkbox => doc.create_checkbox(),
                 ElementKind::TextInput => doc.create_text_input(),
+                // 数据面建不出图标内容(路径段是运行期 parse 的值数据),
+                // 与动画同款占位:kind 对、内容后设
+                ElementKind::Icon => doc.create(ElementKind::Icon, ""),
                 // 数据面建不出真的动画:内容句柄是运行期才有的东西(注册表在
                 // 渲染壳侧)。所以先建占位,再由 `Bind::Wire` 把真素材接上 ——
                 // 这正是模块头裁决 2 里"逃生舱"的用途

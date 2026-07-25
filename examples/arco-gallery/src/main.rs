@@ -738,6 +738,24 @@ fn gallery(doc: &Doc, root: ViewId) {
         });
         doc.set_on_click(btn_open, move || modal_open.set(true));
     }
+    // ==== A3 图标 ====
+    let row = section(doc, page, "Icons(A3 管线:线性描边系 + 填充系,fg 上色)");
+    for (data, color) in [
+        (sv_arco::icons::check(), Color::rgb(0, 180, 42)),
+        (sv_arco::icons::close(), Color::rgb(245, 63, 63)),
+        (sv_arco::icons::down(), Color::rgb(78, 89, 105)),
+        (sv_arco::icons::loading(), Color::rgb(22, 93, 255)),
+        (sv_arco::icons::info_circle_fill(), Color::rgb(22, 93, 255)),
+        (sv_arco::icons::check_circle_fill(), Color::rgb(0, 180, 42)),
+        (sv_arco::icons::exclamation_circle_fill(), Color::rgb(255, 125, 0)),
+        (sv_arco::icons::close_circle_fill(), Color::rgb(245, 63, 63)),
+    ] {
+        let holder = doc.create_view();
+        doc.append(row, holder);
+        doc.update_style(holder, move |s| s.fg = Some(color));
+        sv_arco::icons::mount_icon(doc, holder, data, 24.0);
+    }
+
     // ==== A6 数据重件 ====
     let row = section(doc, page, "Table(表头 + 等分列 + 行分隔)");
     {

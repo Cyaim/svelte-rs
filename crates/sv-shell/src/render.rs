@@ -449,6 +449,11 @@ fn measure_leaf(
                 height: side,
             }
         }
+        // 图标固有尺寸 1em 见方(arco 图标默认跟字号;定死尺寸用 width/height)
+        ElementKind::Icon => taffy::Size {
+            width: ctx.px,
+            height: ctx.px,
+        },
         // 多行 textarea 的高 = rows × 行高(内容再长也不撑高:溢出靠滚动,
         // 与浏览器 textarea 一致)
         ElementKind::TextInput => taffy::Size {
@@ -1217,6 +1222,64 @@ pub(crate) fn paint_tree_culled(
             }
 
             match n.kind {
+                // 矢量图标(A3):路径段按内容盒等比缩放,居中;描边图标
+                // 走 stroke_path(圆帽圆角,arco 线性系),填充图标走 fill_path
+                ElementKind::Icon => {
+                    if let Some(ic) = n.icon.as_deref() {
+                        let cw = (p.rect.w - s.padding.horizontal()) * scale - bw * 2.0;
+                        let ch = (p.rect.h - s.padding.vertical()) * scale - bw * 2.0;
+                        if cw > 0.0 && ch > 0.0 && ic.viewbox > 0.0 {
+                            let k = cw.min(ch) / ic.viewbox;
+                            let ox = x + inset + (cw - ic.viewbox * k) / 2.0;
+                            let oy = y + inset_top + (ch - ic.viewbox * k) / 2.0;
+                            let m = |px: f32, py: f32| (ox + px * k, oy + py * k);
+                            let cmds: Vec<crate::paint::PathCmd> = ic
+                                .segs
+                                .iter()
+                                .map(|seg| match *seg {
+                                    sv_ui::IconSeg::MoveTo(a, b2) => {
+                                        let (a, b2) = m(a, b2);
+                                        crate::paint::PathCmd::MoveTo(a, b2)
+                                    }
+                                    sv_ui::IconSeg::LineTo(a, b2) => {
+                                        let (a, b2) = m(a, b2);
+                                        crate::paint::PathCmd::LineTo(a, b2)
+                                    }
+                                    sv_ui::IconSeg::CubicTo(a, b2, c, d, e, f) => {
+                                        let (a, b2) = m(a, b2);
+                                        let (c, d) = m(c, d);
+                                        let (e, f) = m(e, f);
+                                        crate::paint::PathCmd::CubicTo(a, b2, c, d, e, f)
+                                    }
+                                    sv_ui::IconSeg::Close => crate::paint::PathCmd::Close,
+                                })
+                                .collect();
+                            let color = with_opacity(resolve_fg(inner, p.id), op);
+                            if ic.stroke_width > 0.0 {
+                                painter.stroke_path(
+                                    &cmds,
+                                    &crate::paint::StrokeStyle {
+                                        width: ic.stroke_width * k,
+                                        cap: crate::paint::LineCap::Round,
+                                        join: crate::paint::LineJoin::Round,
+                                        miter_limit: 4.0,
+                                    },
+                                    color,
+                                );
+                            } else {
+                                painter.fill_path(
+                                    &cmds,
+                                    if ic.even_odd {
+                                        crate::paint::PathFill::EvenOdd
+                                    } else {
+                                        crate::paint::PathFill::NonZero
+                                    },
+                                    color,
+                                );
+                            }
+                        }
+                    }
+                }
                 ElementKind::Animation => {
                     // 贴在**内容盒**上(扣掉 padding 与边框),与文本同口径。
                     // 素材没接上 / 帧号越界 / 句柄失效 → 什么都不画。

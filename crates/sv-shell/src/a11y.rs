@@ -100,6 +100,8 @@ fn collect(doc: &Doc, placed: &[Placed], scale: f32) -> (Vec<(NodeId, Node)>, No
             let scrollable =
                 n.style.overflow == Overflow::Scroll || n.style.overflow_x == Overflow::Scroll;
             let role = match n.kind {
+                // 图标:有 aria-label 当图,无则装饰(读屏跳过)
+                ElementKind::Icon => Role::Image,
                 ElementKind::View => match overlay_role(inner, id) {
                     Some(r) => r,
                     None if scrollable => Role::ScrollView,
