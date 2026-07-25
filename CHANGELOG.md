@@ -26,6 +26,13 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **全局快捷键 + 运行期动态开窗(Electron 对标 R4,2026-07-25)**:feature
+  `global-hotkey`——`hotkey::register_global_hotkey(加速键, 回调)`/
+  `unregister_global_hotkey`(窗口无焦点也触发;win/mac/x11,wayland 平台
+  不支持 false+warn;与应用内 shortcuts 层并存);**`open_window(options,
+  build)`**(无 feature,核心能力)——事件回调/菜单/托盘/热键里随时开新窗,
+  thread_local BuildFn 队列 + Wake 唤醒批末兑现(`!Send` 约束下的 open-issues
+  预记方案),新窗共享线程内响应式运行时(跨窗联动照旧零样板)。
 - **原生菜单 + 系统托盘(Electron 对标 R3,2026-07-25)**:feature `menu`
   (muda)——`menu::set_app_menu`(win 窗口菜单栏 / mac 应用菜单)、
   `menu::show_context_menu`(原生右键弹出,配 `oncontextmenu` 逻辑坐标;win)、

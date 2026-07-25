@@ -12,6 +12,9 @@
 mod a11y;
 mod animation;
 mod damage;
+/// 全局快捷键(feature `global-hotkey`;Electron globalShortcut 对标)
+#[cfg(feature = "global-hotkey")]
+pub mod hotkey;
 /// 原生菜单:窗口菜单栏 + 原生右键菜单(feature `menu`;Electron Menu 对标)
 #[cfg(feature = "menu")]
 pub mod menu;
@@ -31,8 +34,8 @@ pub use a11y::{A11yCache, build_tree_update, dispatch_action, incremental_tree_u
 // 窗口属性控制面(报告 29 §1.1;Electron BrowserWindow 对标):创建时
 // WindowOptions,运行期 window_of(doc) → WindowCtl;OS 文件拖入 + 系统主题回调
 pub use window::{
-    ColorTheme, FileDropEvent, MonitorInfo, WindowCtl, WindowOptions, set_on_file_drop,
-    set_on_theme_change, window_of,
+    ColorTheme, FileDropEvent, MonitorInfo, WindowCtl, WindowOptions, open_window,
+    set_on_file_drop, set_on_theme_change, window_of,
 };
 pub use animation::{frame, frame_count, register_frames, unregister};
 // 矢量动画(Lottie):feature `lottie`。资产类型 + 注册 API 随之进出。
@@ -793,6 +796,8 @@ impl App {
             return;
         }
         self.globals_wired = true;
+        // 运行期动态开窗的催醒句柄(open_window 用)
+        window::set_open_waker(self.proxy.clone());
         {
             let proxy = self.proxy.clone();
             sv_reactive::set_frame_scheduler(move || {
@@ -905,6 +910,16 @@ impl ApplicationHandler<UserEvent> for App {
         // 消息泵里,本轮批末必被排到这里,无需额外唤醒
         #[cfg(feature = "menu")]
         menu::pump_menu_events();
+        // 全局快捷键事件泵(OS 热键消息同样会唤醒本循环)
+        #[cfg(feature = "global-hotkey")]
+        hotkey::pump_hotkey_events();
+        // 运行期动态开窗兑现(open_window 入队 + Wake 催醒 → 这里建 Pane)。
+        // 新窗与既有窗共享线程内响应式运行时,跨窗联动照旧
+        for (options, build) in window::take_pending_open() {
+            if let Some((id, pane)) = self.create_pane(event_loop, options, build) {
+                self.windows.insert(id, pane);
+            }
+        }
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {

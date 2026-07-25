@@ -18,9 +18,11 @@
   短路吸收开销。`Doc::set_on_mutate` 仍 per-Doc 精确重绘本窗(P4 精度优化已天然具备)。
 - ✅ **`run_multi(Vec<(String, BuildFn)>)`**:启动即开 N 窗;`examples/multi-window`
   演示两窗共享一个计数器(`--png` 离屏渲一帧,窗口化需显示器)。关最后一个窗才退出。
-- ⏳ **运行期动态开窗**(`WindowHandle::open`):`BuildFn` 是 `!Send`,不能走
-  `EventLoopProxy`;需 thread_local BuildFn 队列 + 无载荷 `OpenWindow` 唤醒。首发不必需
-  (`run_multi` 已够),留作后续。
+- ✅ **运行期动态开窗**(2026-07-25,Electron 对标 R4):`sv_shell::open_window(
+  WindowOptions, build)`——正是预记的方案:thread_local BuildFn 队列(`!Send`
+  不走 proxy 载荷)+ 无载荷 `Wake` 唤醒,`about_to_wait` 批末兑现成 Pane。
+  另:窗口属性控制面(`WindowOptions`/`WindowCtl`)与 `WindowCtl::close` 同轮
+  落地(见 CHANGELOG R1)。
 - ⚠️ **现场手验待显示器**:P1/P2 是**按构造保持行为**的重构(逻辑逐段搬迁,非改写),
   编译 + 全测 + 离屏渲染证明了核心逻辑;但「真开两个窗、点一窗按钮看另一窗跟随」这类
   **窗口化行为**在 headless 环境验不了(`--png` 不走事件循环),须有显示器时手验。

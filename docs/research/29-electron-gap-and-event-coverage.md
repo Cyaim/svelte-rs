@@ -69,7 +69,7 @@
 | 能力 | Electron | svelte-rs | 依据 / 补法 |
 |---|---|---|---|
 | 多窗口 | `new BrowserWindow()` ×N | ✅ **本轮已补**:`run_multi(vec![(标题, build), …])` 启动即开 N 窗;`App` 拆循环级 + 每窗 `Pane`,`windows: HashMap<WindowId, Pane>` 路由;共享运行时跨窗联动零样板 | sv-shell `run_multi`、`struct Pane`、`examples/multi-window` |
-| 运行期动态开窗 | 随时 `new` | ❌ 无 | `BuildFn` 是 `!Send` 不能走 `EventLoopProxy`;需 thread_local BuildFn 队列 + 无载荷唤醒(已记 open-issues) |
+| 运行期动态开窗 | 随时 `new` | ✅ **2026-07-25 落地**:`open_window(options, build)`——按 open-issues 预记的方案(thread_local BuildFn 队列 + 无载荷 Wake 唤醒,`!Send` 约束下批末兑现);新窗共享线程内响应式运行时 | sv-shell window.rs;examples/window-ctl「开新窗」 |
 | 窗口标题 | `setTitle` | ✅ **2026-07-25 落地**(推进本报告 §3):创建时 `WindowOptions.title`,运行期 `WindowCtl::set_title` | sv-shell window.rs;`window_of(doc)` 取控制柄 |
 | 尺寸 / 位置 | `setBounds/setPosition/setSize` | ✅ 同上:`WindowOptions.inner_size/position` + `WindowCtl::set_inner_size/set_outer_position/inner_size/outer_position`(逻辑坐标) | examples/window-ctl |
 | 最小/最大尺寸约束 | `setMinimumSize` | ✅ 同上:`min_inner_size`/`max_inner_size`(创建时 + 运行期) | 同上 |
@@ -111,7 +111,7 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 |---|---|---|---|
 | 剪贴板 | `clipboard`(文本+图片+HTML) | ✅ **文本**(arboard,懒建、失败静默降级;已接 Ctrl+C/X/V 编辑内核)。**无图片剪贴板**(arboard `default-features=false`) | sv-shell `ShellClipboard`、`clipboard_text()`/`set_clipboard_text()` |
 | 打开外部链接/文件 | `shell.openExternal/openPath` | ✅ **2026-07-25 落地**(feature `opener`):`native::open_external`(URL/路径)+ `native::reveal_in_folder`(文件管理器定位,= `showItemInFolder`) | sv-shell native.rs |
-| 全局快捷键(无焦点也触发) | `globalShortcut.register` | ❌ 无(现有 `shortcuts` 是**应用内**、窗口获焦时才派发) | 引 `global-hotkey` crate |
+| 全局快捷键(无焦点也触发) | `globalShortcut.register` | ✅ **2026-07-25 落地**(feature `global-hotkey`):`hotkey::register_global_hotkey("Ctrl+Shift+K", …)`/`unregister`;win/mac/x11(wayland 平台不支持,false+warn);应用内 `shortcuts` 层照旧并存 | sv-shell hotkey.rs |
 | 多显示器 / 屏幕信息 | `screen.getAllDisplays` | ✅ **2026-07-25 落地**:`WindowCtl::monitors/current_monitor/primary_monitor` → `MonitorInfo`(名/物理尺寸/位置/scale/刷新率) | sv-shell window.rs |
 | OS 文件拖入 | HTML5 drag/drop + `webContents` | ✅ **2026-07-25 落地**:`set_on_file_drop(doc, …)` → `FileDropEvent::{Hovered,Dropped,HoveredCancelled}`(**窗口级**,winit 不给光标坐标——§3 的订正落实为 API 形态) | examples/window-ctl(拖放区高亮 + 落下记录) |
 | 系统主题(暗色) | `nativeTheme` | ✅ **2026-07-25 落地**:`WindowCtl::theme()` 当前值 + `set_on_theme_change(doc, …)` 变化回调 | 同上 |
@@ -264,8 +264,10 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
    mac 菜单栏通,linux 走自绘 overlay)。
 4. ✅ **~~系统通知、打开外部链接~~**(2026-07-25 落地,features `notifications`/
    `opener`:notify/open_external/reveal_in_folder)。
-5. **全局快捷键**（`global-hotkey`)~~、多显示器信息~~(多显示器已随 1 落地)。
-6. 运行期动态开窗、深链/协议、自动更新、代码签名——排后（各有前置）。
+5. ✅ **~~全局快捷键、多显示器信息~~**(全局快捷键 2026-07-25 落地,feature
+   `global-hotkey`;多显示器已随 1)。
+6. ~~运行期动态开窗~~(✅ 2026-07-25,`open_window`)、深链/协议、自动更新、
+   代码签名——**清单只剩这后三项**(各有前置:平台注册表/更新服务器/证书)。
 
 **判断**:svelte-rs 距"能替代 Electron 写一个典型桌面工具应用"，**渲染和事件已不是主要
 障碍**（本轮补完多窗体 + 右键 + 指针移动后尤其如此）；**主要障碍是原生桌面集成层的
