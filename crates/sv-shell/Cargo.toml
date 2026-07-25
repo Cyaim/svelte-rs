@@ -84,3 +84,6 @@ menu = ["dep:muda"]
 tray = ["dep:tray-icon", "menu"]
 # 全局快捷键(Electron globalShortcut;窗口无焦点也触发)
 global-hotkey = ["dep:global-hotkey"]
+# 图片剪贴板(Electron clipboard.readImage/writeImage)。开 arboard 的
+# image-data(默认关是为了不拖 image 转换依赖;文本剪贴板不受影响)
+clipboard-image = ["arboard/image-data"]

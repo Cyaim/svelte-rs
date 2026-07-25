@@ -11,6 +11,8 @@
 
 mod a11y;
 mod animation;
+/// 应用级服务:单实例/深链协议/崩溃落盘(Electron `app` 模块对标)
+pub mod app;
 mod damage;
 /// 全局快捷键(feature `global-hotkey`;Electron globalShortcut 对标)
 #[cfg(feature = "global-hotkey")]
@@ -33,6 +35,10 @@ mod window;
 pub use a11y::{A11yCache, build_tree_update, dispatch_action, incremental_tree_update};
 // 窗口属性控制面(报告 29 §1.1;Electron BrowserWindow 对标):创建时
 // WindowOptions,运行期 window_of(doc) → WindowCtl;OS 文件拖入 + 系统主题回调
+pub use app::{
+    ensure_single_instance, install_panic_hook, set_as_default_protocol_client,
+    set_on_second_instance,
+};
 pub use window::{
     ColorTheme, FileDropEvent, MonitorInfo, WindowCtl, WindowOptions, open_window,
     set_on_file_drop, set_on_theme_change, window_of,
@@ -796,8 +802,9 @@ impl App {
             return;
         }
         self.globals_wired = true;
-        // 运行期动态开窗的催醒句柄(open_window 用)
+        // 运行期动态开窗 + 二启转发的催醒句柄
         window::set_open_waker(self.proxy.clone());
+        app::set_wake_proxy(self.proxy.clone());
         {
             let proxy = self.proxy.clone();
             sv_reactive::set_frame_scheduler(move || {
@@ -913,6 +920,8 @@ impl ApplicationHandler<UserEvent> for App {
         // 全局快捷键事件泵(OS 热键消息同样会唤醒本循环)
         #[cfg(feature = "global-hotkey")]
         hotkey::pump_hotkey_events();
+        // 单实例二启参数泵(深链 URL 经此到达主实例)
+        app::pump_second_instance();
         // 运行期动态开窗兑现(open_window 入队 + Wake 催醒 → 这里建 Pane)。
         // 新窗与既有窗共享线程内响应式运行时,跨窗联动照旧
         for (options, build) in window::take_pending_open() {
