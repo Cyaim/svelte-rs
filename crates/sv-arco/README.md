@@ -3,8 +3,9 @@
 Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态,
 设计令牌来自 [`sv-arco-tokens`](../sv-arco-tokens/)。
 
-**状态:A1 静态件七件 + A2 表单件六件 + A4 容器布局件十件全部落地
-(离屏 PNG 视觉验收,arco-gallery 可复现);A5 弹层件进行中。**
+**状态:A1(7)+ A2(6)+ A4(10)+ A5(6)= 29 组件全部落地
+(离屏 PNG 视觉验收,arco-gallery 可复现)。计划内组件波次 A0–A5 完结;
+A6 数据重件(Table/Tree/DatePicker)按调研 26 口径「另计」,不在本清单。**
 
 ## 组件清单与波次
 
@@ -25,7 +26,11 @@ Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态
   墨条)、Progress(line 四状态)、Pagination(全量页码 + 越界钳,无折叠)、
   Steps(circle 三态)、Skeleton(行占位,无闪动)。落地顺带把块容器
   (if/key/await/mount)全部纳入「镜像父 flex 上下文」修复(each 已先行)
-- **A5 弹层件**:Tooltip、Dropdown、Select、Modal、Message、Popconfirm
+- **A5 弹层件 ✅**(2026-07-25):Tooltip(400ms 延时原语代付)、Dropdown
+  (点击下拉 + on_select)、Select(单选,selected 双向,弹开白底描边)、
+  Modal(居中模态,焦点陷阱/Esc/点外关由 overlay 原语代付,children 插槽)、
+  Message(`show_message` 编排:await_block 计时主线程回落,自动消失;
+  **锚点降级**:无窗口顶部锚,居中显示)、Popconfirm(确认气泡)
 - **A6 数据重件**:Table、Tree、DatePicker 族
 
 **承诺边界(不做/远期)**:Affix / BackTop / Anchor(文档流滚动锚点语义,

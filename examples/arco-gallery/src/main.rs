@@ -8,6 +8,8 @@
 
 use std::rc::Rc;
 use sv_arco::{
+    DropdownProps, ModalProps, PopconfirmProps, SelectProps, TooltipProps, dropdown, modal,
+    popconfirm, select, show_message, tooltip,
     AlertProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, DividerProps, GridColProps,
     GridRowProps, InputNumberProps, InputProps, LinkProps, ListProps, MenuProps, PaginationProps,
     ProgressProps, RadioGroupProps, SkeletonProps, StepsProps, SwitchProps, TabsProps, TagProps,
@@ -93,7 +95,7 @@ fn gallery(doc: &Doc, root: ViewId) {
         },
     );
 
-    let title = doc.create_text("sv-arco · A1 静态 + A2 表单 + A4 容器(arco.design 对齐)");
+    let title = doc.create_text("sv-arco · A1 静态 + A2 表单 + A4 容器 + A5 弹层(arco.design 对齐)");
     doc.append(page, title);
     doc.set_style(
         title,
@@ -670,6 +672,86 @@ fn gallery(doc: &Doc, root: ViewId) {
 
     let row = section(doc, page, "Skeleton(3 行,末行短)");
     skeleton(doc, row, SkeletonProps { rows: 3, width: 320.0 });
+
+    // ==== A5 弹层件(窗口化运行可交互;离屏显示触发器)====
+    let row = section(doc, page, "弹层件:Dropdown / Select / Popconfirm / Tooltip / Modal / Message");
+    dropdown(
+        doc,
+        row,
+        DropdownProps {
+            label: "下拉菜单".into(),
+            options: vec!["新建".into(), "打开".into(), "保存".into()],
+            on_select: Rc::new(|i| println!("下拉选了 {i}")),
+        },
+    );
+    select(
+        doc,
+        row,
+        SelectProps {
+            options: vec!["苹果".into(), "香蕉".into(), "樱桃".into()],
+            selected: state(-1i32),
+            placeholder: "选水果".into(),
+        },
+    );
+    popconfirm(
+        doc,
+        row,
+        PopconfirmProps {
+            label: "删除".into(),
+            title: "确认删除这一项吗?".into(),
+            on_ok: Rc::new(|| println!("已确认删除")),
+        },
+    );
+    tooltip(
+        doc,
+        row,
+        TooltipProps {
+            text: "这是 arco tooltip(400ms 延时)".into(),
+            label: "悬停看提示".into(),
+        },
+    );
+    {
+        let modal_open = state(false);
+        modal(
+            doc,
+            page,
+            ModalProps {
+                open: modal_open,
+                title: "确认操作".into(),
+                ok_text: "确定".into(),
+                cancel_text: "取消".into(),
+                on_ok: Rc::new(|| println!("Modal OK")),
+                children: Rc::new(|d: &Doc, p: ViewId| {
+                    let t = d.create_text("模态内容:焦点陷阱 / Esc / 点外关闭由 overlay 原语代付。");
+                    d.append(p, t);
+                }) as sv_ui::Snippet,
+            },
+        );
+        let btn_open = doc.create_button("打开 Modal");
+        doc.append(row, btn_open);
+        doc.update_style(btn_open, |s| {
+            s.padding = Edges::all(8.0);
+            s.corner_radius = 2.0;
+            s.bg = Some(Color::rgb(22, 93, 255));
+            s.fg = Some(Color::WHITE);
+        });
+        doc.set_on_click(btn_open, move || modal_open.set(true));
+    }
+    {
+        let d2 = doc.clone();
+        let btn_msg = doc.create_button("发 Message");
+        doc.append(row, btn_msg);
+        doc.update_style(btn_msg, |s| {
+            s.padding = Edges::all(8.0);
+            s.corner_radius = 2.0;
+            s.bg = Some(Color::rgb(0, 180, 42));
+            s.fg = Some(Color::WHITE);
+        });
+        let host = page;
+        doc.set_on_click(btn_msg, move || {
+            show_message(&d2, host, "操作成功(3s 后消失)", "success", 3000);
+        });
+    }
 }
 
 fn main() {
@@ -679,7 +761,7 @@ fn main() {
             .get(i + 1)
             .cloned()
             .unwrap_or_else(|| "arco-gallery.png".into());
-        sv_shell::render_to_png(gallery, 1280, 6200, 2.0, &path).expect("离屏渲染失败");
+        sv_shell::render_to_png(gallery, 1280, 6600, 2.0, &path).expect("离屏渲染失败");
         println!("已渲染到 {path}");
         return;
     }
