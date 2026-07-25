@@ -89,12 +89,13 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 
 | 能力 | Electron | svelte-rs | 依据 / 补法 |
 |---|---|---|---|
-| 应用菜单栏 | `Menu.setApplicationMenu` | ❌ 无 | 引 `muda`(tao/tauri 生态) |
-| 系统托盘 | `new Tray()` | ❌ 无 | 引 `tray-icon`(re-export muda 做托盘菜单) |
-| 右键上下文菜单 | `Menu.popup()`(原生) | 🚧 **半有**:本轮 `oncontextmenu` 右键**事件**已接(shell `MouseButton::Right` 命中派发,回调带逻辑坐标),菜单本身用**自绘 overlay**(`Anchor::Point`,a11y `Role::Menu`)——**非原生菜单**,但功能闭环(用户在回调里开 overlay 菜单) | sv-shell 右键派发 + overlay.rs;要原生外观再引 muda |
+| 应用菜单栏 | `Menu.setApplicationMenu` | ✅ **2026-07-25 落地**(feature `menu`,muda):`menu::set_app_menu(doc, MenuEntry 声明树, 回调)`——win 挂窗(HWND)/ mac 应用级;加速键显示支持、按键触发 v0 未接(需 TranslateAccelerator,应用内快捷键层可承接)。**linux 不支持**(muda 需 gtk 窗,warn+false,用自绘 overlay) | sv-shell menu.rs;examples/window-ctl `--features native` |
+| 系统托盘 | `new Tray()` | ✅ **2026-07-25 落地**(feature `tray`,tray-icon):`tray::set_tray(TrayOptions{图标/tooltip/菜单}, 回调)` + `remove_tray`;linux v0 不支持(需 gtk 线程) | sv-shell tray.rs |
+| 右键上下文菜单 | `Menu.popup()`(原生) | ✅ 事件(`oncontextmenu`)+ **原生弹出**都有了:`menu::show_context_menu(doc, 项表, 回调, Some((x,y)))`(win;mac 需 NSView 接线暂 warn);自绘 overlay 菜单仍在(统一视觉用) | sv-shell menu.rs + overlay.rs |
 
-**小结**:右键**交互**本轮通了(事件 + 自绘菜单基础设施),但**原生菜单外观/系统菜单栏/
-托盘**是明确空白,且是桌面应用的高频需求。
+**小结**:菜单三件套(菜单栏/托盘/原生右键)已在 win 上齐,mac 菜单栏可用
+(右键原生弹出待 NSView 接线),linux 走自绘 overlay(muda 的 gtk 依赖是生态
+现实,Electron 在 linux 上的菜单栏也常被桌面环境无视)。
 
 ### 1.3 对话框 / 通知
 
@@ -258,7 +259,9 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
    examples/window-ctl)。
 2. ✅ **~~原生文件/消息对话框~~**(2026-07-25 落地,feature `dialogs`:pick/save/
    folder/message/confirm,`sv_shell::native`)。
-3. **系统托盘 + 应用菜单 + 原生右键菜单**（`tray-icon`/`muda`)——常驻类应用刚需。**当前最高优先**。
+3. ✅ **~~系统托盘 + 应用菜单 + 原生右键菜单~~**(2026-07-25 落地,features
+   `menu`/`tray`:`set_app_menu`/`show_context_menu`/`set_tray`,win 全通、
+   mac 菜单栏通,linux 走自绘 overlay)。
 4. ✅ **~~系统通知、打开外部链接~~**(2026-07-25 落地,features `notifications`/
    `opener`:notify/open_external/reveal_in_folder)。
 5. **全局快捷键**（`global-hotkey`)~~、多显示器信息~~(多显示器已随 1 落地)。

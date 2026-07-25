@@ -26,6 +26,15 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **原生菜单 + 系统托盘(Electron 对标 R3,2026-07-25)**:feature `menu`
+  (muda)——`menu::set_app_menu`(win 窗口菜单栏 / mac 应用菜单)、
+  `menu::show_context_menu`(原生右键弹出,配 `oncontextmenu` 逻辑坐标;win)、
+  声明式 `MenuEntry`(Action/Separator/Submenu,muda 加速键语法,坏串降级
+  warn);feature `tray`(tray-icon)——`tray::set_tray`(RGBA 图标/tooltip/
+  托盘菜单)+ `remove_tray`。菜单栏/右键/托盘共用一条 muda 事件通道,
+  `about_to_wait` 统一泵出、按 **id 归属**路由到各注册回调(回调中写 signal
+  照常帧对齐)。**linux 不支持**(muda/tray-icon 需 gtk,warn+false 优雅降级,
+  用自绘 overlay 菜单);菜单注册与窗口同生命周期(关窗自动摘)。
 - **原生桌面集成门面 `sv_shell::native`(Electron 对标 R2,2026-07-25)**:
   三个独立 feature(默认全关,依赖卫生同 lottie/pag)——`dialogs`(rfd:
   `pick_file/pick_files/pick_folder/save_file` + `message/confirm`,win/mac

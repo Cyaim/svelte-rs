@@ -11,6 +11,13 @@ sv-shell = { workspace = true }
 sv-ui = { workspace = true }
 
 [features]
-# 原生集成演示(对话框/通知/外链):`cargo run -p window-ctl --features native`。
-# 不默认——默认 `cargo test` 不把 rfd/notify-rust 拖进工作区构建
-native = ["sv-shell/dialogs", "sv-shell/notifications", "sv-shell/opener"]
+# 原生集成演示(对话框/通知/外链/菜单栏/托盘/原生右键):
+# `cargo run -p window-ctl --features native`。
+# 不默认——默认 `cargo test` 不把 rfd/notify-rust/muda 拖进工作区构建
+native = [
+    "sv-shell/dialogs",
+    "sv-shell/notifications",
+    "sv-shell/opener",
+    "sv-shell/menu",
+    "sv-shell/tray",
+]

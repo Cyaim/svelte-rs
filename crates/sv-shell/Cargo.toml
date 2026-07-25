@@ -53,6 +53,11 @@ rfd = { version = "0.15", default-features = false, features = ["gtk3"], optiona
 notify-rust = { version = ">=4.11.7, <4.12", optional = true }
 # 打开外链 / 文件管理器定位("reveal")
 opener = { version = "0.7", features = ["reveal"], optional = true }
+# 原生菜单(应用菜单栏/右键菜单;tauri 生态)。win/mac 经 raw 句柄接 winit 窗;
+# linux 的 muda 只支持 gtk 窗(winit 非 gtk)→ 运行时 warn + false,不装
+muda = { version = "0.17", optional = true }
+# 系统托盘(内含 muda 做托盘菜单)。linux 需 gtk 事件线程,v0 不支持(warn)
+tray-icon = { version = "0.21", optional = true }
 
 [features]
 default = []
@@ -70,3 +75,8 @@ dialogs = ["dep:rfd"]
 notifications = ["dep:notify-rust"]
 # 打开外链/文件管理器定位(Electron shell.openExternal/showItemInFolder)
 opener = ["dep:opener"]
+# 原生菜单:窗口菜单栏(win)/应用菜单(mac)+ 原生右键菜单(Electron Menu)。
+# linux 不支持(muda 需 gtk 窗):调用返回 false + warn
+menu = ["dep:muda"]
+# 系统托盘(Electron Tray;托盘菜单复用 menu 的 MenuSpec)。linux v0 不支持
+tray = ["dep:tray-icon", "menu"]

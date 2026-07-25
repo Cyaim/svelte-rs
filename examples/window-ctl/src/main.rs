@@ -129,6 +129,88 @@ fn build(doc: &Doc, root: ViewId) {
             </view>
             <text style(|s| s.fg = Some(Color::rgb(120, 120, 130)))>{picked.get()}</text>
         }
+
+        // 原生菜单栏 + 系统托盘 + 原生右键菜单(win/mac;linux warn + false)
+        use sv_shell::menu::MenuEntry;
+        let menu_msg = state(String::from("(菜单未点)"));
+        {
+            let d = doc.clone();
+            sv_shell::menu::set_app_menu(
+                doc,
+                &[
+                    MenuEntry::submenu(
+                        "文件",
+                        vec![
+                            MenuEntry::action_accel("open", "打开…", "Ctrl+O"),
+                            MenuEntry::Separator,
+                            MenuEntry::action("quit", "退出"),
+                        ],
+                    ),
+                    MenuEntry::submenu("帮助", vec![MenuEntry::action("about", "关于")]),
+                ],
+                move |id| match id {
+                    "quit" => {
+                        if let Some(c) = sv_shell::window_of(&d) {
+                            c.close();
+                        }
+                    }
+                    other => menu_msg.set(format!("菜单:{other}")),
+                },
+            );
+        }
+        {
+            // 16×16 纯色托盘图标(演示用;真应用给真图)
+            let icon: Vec<u8> = (0..16 * 16).flat_map(|_| [60u8, 120, 255, 255]).collect();
+            let d = doc.clone();
+            sv_shell::tray::set_tray(
+                &sv_shell::tray::TrayOptions {
+                    icon_rgba: (icon, 16, 16),
+                    tooltip: Some("svelte-rs 托盘".into()),
+                    menu: vec![
+                        MenuEntry::action("tray-hello", "来自托盘的问候"),
+                        MenuEntry::Separator,
+                        MenuEntry::action("tray-quit", "退出"),
+                    ],
+                },
+                move |id| match id {
+                    "tray-quit" => {
+                        if let Some(c) = sv_shell::window_of(&d) {
+                            c.close();
+                        }
+                    }
+                    other => menu_msg.set(format!("托盘:{other}")),
+                },
+            );
+        }
+        {
+            // 原生右键菜单:在下面这行字上右键(oncontextmenu 事件 → 原生弹出)
+            let area = doc.create_text("右键这行字 → 原生上下文菜单");
+            doc.append(root, area);
+            let d = doc.clone();
+            doc.set_on_context_menu(area, move |x, y| {
+                let d2 = d.clone();
+                sv_shell::menu::show_context_menu(
+                    &d,
+                    &[
+                        MenuEntry::action("ctx-copy", "复制(演示)"),
+                        MenuEntry::Separator,
+                        MenuEntry::action("ctx-close", "关闭窗口"),
+                    ],
+                    move |id| match id {
+                        "ctx-close" => {
+                            if let Some(c) = sv_shell::window_of(&d2) {
+                                c.close();
+                            }
+                        }
+                        other => menu_msg.set(format!("右键:{other}")),
+                    },
+                    Some((x as f64, y as f64)),
+                );
+            });
+        }
+        view! { doc, root =>
+            <text style(|s| s.fg = Some(Color::rgb(120, 120, 130)))>{menu_msg.get()}</text>
+        }
     }
 
     // 显示器信息打到 stdout(离屏无窗则跳过)

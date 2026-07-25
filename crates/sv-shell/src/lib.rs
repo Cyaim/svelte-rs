@@ -12,11 +12,17 @@
 mod a11y;
 mod animation;
 mod damage;
+/// 原生菜单:窗口菜单栏 + 原生右键菜单(feature `menu`;Electron Menu 对标)
+#[cfg(feature = "menu")]
+pub mod menu;
 /// 原生桌面集成门面(对话框/通知/外链;各自 feature,默认全关)
 pub mod native;
 mod paint;
 mod render;
 mod text;
+/// 系统托盘(feature `tray`;Electron Tray 对标)
+#[cfg(feature = "tray")]
+pub mod tray;
 #[cfg(feature = "backend-vello")]
 mod vello_backend;
 mod window;
@@ -895,6 +901,10 @@ impl ApplicationHandler<UserEvent> for App {
         for id in requested {
             self.close_window(event_loop, id);
         }
+        // 原生菜单事件泵(菜单栏/右键/托盘共用一条 muda 通道):菜单点击发生在
+        // 消息泵里,本轮批末必被排到这里,无需额外唤醒
+        #[cfg(feature = "menu")]
+        menu::pump_menu_events();
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
@@ -920,6 +930,9 @@ impl App {
     fn close_window(&mut self, event_loop: &ActiveEventLoop, id: WindowId) {
         if let Some(pane) = self.windows.remove(&id) {
             window::unregister_window(pane.doc.key());
+            // 菜单注册与窗同生命周期(HWND 没了菜单也没了),一并摘
+            #[cfg(feature = "menu")]
+            menu::remove_app_menu(pane.doc.key());
         }
         if self.windows.is_empty() {
             event_loop.exit();
