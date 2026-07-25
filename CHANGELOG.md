@@ -145,6 +145,13 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 修复
 
+- **`disabled` 交互门的焦点面两处漏**(2026-07-25 逐行复核查获):① Tab 环
+  (`focus_next`/`focus_prev`)会落在禁用节点上——内部 `focusables()` 遍历读的
+  是裸 `focusable` 字段,没过公开 getter 的禁用门;② 获焦期间被禁用不清焦点,
+  焦点环留在禁用控件上、IME 会话不关、键盘事件继续派发(可向禁用输入框打字)。
+  现 Tab 环过滤禁用节点、禁用即自动 `blur()`(失焦回调照发),并对齐浏览器语义:
+  `focus(禁用节点)` 为 no-op。守卫:
+  `disabled_focus_surface_tab_skip_blur_and_focus_noop`(sv-ui)。
 - **条件类上的 `:active`/`:focus` 被 codegen 静默丢弃**(sv-arco A1 对抗评审
   查获):`class:x={cond}` 形态的伪类变体里,此前只有 `:hover` 被收集,
   `:active`/`:focus` 整块无声丢——用条件类承载全部变体态的组件(如 arco

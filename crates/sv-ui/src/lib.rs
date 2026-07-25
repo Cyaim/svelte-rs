@@ -1137,7 +1137,7 @@ impl Doc {
     /// 禁用/启用一个节点(`disabled` 属性)。置位后不响应点击/按压、不可获焦、
     /// 语义树标记 disabled。命中测试仍命中(留给 `:disabled` 样式与 tooltip)。
     pub fn set_disabled(&self, id: ViewId, disabled: bool) {
-        {
+        let was_focused = {
             let mut inner = self.0.borrow_mut();
             let Some(n) = inner.nodes.get_mut(id) else {
                 return;
@@ -1146,6 +1146,12 @@ impl Doc {
                 return;
             }
             n.disabled = disabled;
+            disabled && inner.focused == Some(id)
+        };
+        // 获焦期间被禁用 → 立即失焦(浏览器同款:焦点环消失、IME 关、键盘
+        // 事件不再落到禁用控件上)。借用已释放,blur 自取借用并派发失焦回调
+        if was_focused {
+            self.blur();
         }
         // 影响外观(:disabled 样式)与语义树,但不改几何 → Paint 脏
         self.bump(dirty::DirtyItem::Paint { id });
@@ -1240,11 +1246,12 @@ impl Doc {
     }
 
     /// 移焦到指定节点:先旧节点失焦回调、再新节点获焦回调、再 bump
-    /// (相等剪枝;节点不存在则不动)
+    /// (相等剪枝;节点不存在或**已禁用**则不动——浏览器同款:
+    /// 对禁用元素 `focus()` 是 no-op)
     pub fn focus(&self, id: ViewId) {
         let (old, old_cb, new_cb) = {
             let mut inner = self.0.borrow_mut();
-            if inner.focused == Some(id) || inner.nodes.get(id).is_none() {
+            if inner.focused == Some(id) || inner.nodes.get(id).is_none_or(|n| n.disabled) {
                 return;
             }
             let old = inner.focused.replace(id);
@@ -1292,7 +1299,9 @@ impl Doc {
             let Some(n) = inner.nodes.get(id) else {
                 return;
             };
-            if n.focusable {
+            // 禁用节点跳过(`disabled` 交互门:Tab 环不含禁用控件)——
+            // 与公开 getter `focusable()` 的门保持一致,别只查裸字段
+            if n.focusable && !n.disabled {
                 out.push(id);
             }
             for c in &n.children {
@@ -2098,6 +2107,50 @@ mod tests {
         // 回调仍连着原 signal
         doc.click_handler(btn).unwrap()();
         assert_eq!(count.get(), 1, "放开后点击应真正生效");
+    }
+
+    /// 禁用门的焦点面(逐行复核 #65 时发现的两处漏):
+    /// ① Tab 环(`focus_next`/`focus_prev` 走的 `focusables()`)必须跳过禁用节点
+    ///   ——修前它查的是**裸** `focusable` 字段,Tab 会落在禁用按钮上,与
+    ///   `focusable()` getter 的门直接矛盾;
+    /// ② 获焦期间被禁用 → 立即失焦(浏览器同款),否则焦点环留在禁用控件上、
+    ///   键盘事件(key_handler 无禁用门)继续往里灌;
+    /// ③ 对禁用节点 `focus()` 是 no-op(浏览器同款)。
+    #[test]
+    fn disabled_focus_surface_tab_skip_blur_and_focus_noop() {
+        let doc = Doc::new();
+        let a = doc.create_button("A");
+        let b = doc.create_button("B");
+        let c = doc.create_button("C");
+        for id in [a, b, c] {
+            doc.append(doc.root(), id);
+        }
+        // ① Tab 环跳过禁用的 B:A → C(不是 A → B)
+        doc.set_disabled(b, true);
+        doc.focus(a);
+        doc.focus_next();
+        assert_eq!(doc.focused(), Some(c), "Tab 应跳过禁用的 B 直达 C");
+        doc.focus_prev();
+        assert_eq!(doc.focused(), Some(a), "Shift+Tab 反向同样跳过 B");
+
+        // ③ 对禁用节点 focus() 不动焦点
+        doc.focus(b);
+        assert_eq!(doc.focused(), Some(a), "focus(禁用节点) 应是 no-op");
+
+        // ② 获焦期间被禁用 → 失焦 + 失焦回调派发
+        use std::cell::Cell;
+        let blurred = Rc::new(Cell::new(false));
+        {
+            let blurred = blurred.clone();
+            doc.set_on_focus_change(a, move |f| {
+                if !f {
+                    blurred.set(true);
+                }
+            });
+        }
+        doc.set_disabled(a, true);
+        assert_eq!(doc.focused(), None, "获焦节点被禁用应立即失焦");
+        assert!(blurred.get(), "失焦回调应派发(:focus 样式随之复原)");
     }
 
     /// `oncontextmenu`(右键):回调收到点击处逻辑坐标;禁用节点取不到(同点击门)。
