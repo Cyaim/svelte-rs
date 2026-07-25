@@ -302,6 +302,8 @@ pub enum StyleDecl {
     Margin(crate::Edges),
     Border(Option<Border>),
     Bg(Option<Color>),
+    /// 盒阴影(值语义存 BoxShadow 本体;Style 里是 Box 化冷字段)
+    Shadow(Option<crate::BoxShadow>),
     Fg(Option<Color>),
     /// NAN = 继承(与 [`Style::font_size`] 同哨兵)
     FontSize(f32),
@@ -336,6 +338,7 @@ impl StyleDecl {
             StyleDecl::Margin(v) => s.margin = v,
             StyleDecl::Border(v) => s.border = v,
             StyleDecl::Bg(v) => s.bg = v,
+            StyleDecl::Shadow(v) => s.shadow = v.map(Box::new),
             StyleDecl::Fg(v) => s.fg = v,
             StyleDecl::FontSize(v) => s.font_size = v,
             StyleDecl::Width(v) => s.width = v,
@@ -394,6 +397,7 @@ impl StyleDecl {
             max_height,
             text_wrap,
             text_align,
+            ref shadow,
         } = *style;
         let d = Style::default();
         let mut out = Vec::new();
@@ -408,6 +412,10 @@ impl StyleDecl {
         push(margin != d.margin, StyleDecl::Margin(margin));
         push(border != d.border, StyleDecl::Border(border));
         push(bg != d.bg, StyleDecl::Bg(bg));
+        push(
+            shadow != &d.shadow,
+            StyleDecl::Shadow(shadow.as_deref().copied()),
+        );
         push(fg != d.fg, StyleDecl::Fg(fg));
         // font_size 的 NAN 是"继承"哨兵:两边同为 NAN 视为相同,
         // 否则每次快照都会吐出一条无意义的 FontSize(NaN)(NaN != NaN)

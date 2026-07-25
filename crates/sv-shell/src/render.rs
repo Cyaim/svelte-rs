@@ -239,6 +239,7 @@ fn to_taffy(s: &sv_ui::Style) -> taffy::Style {
         opacity: _,
         cursor: _,
         text_align: _,
+        shadow: _,
     } = s;
     let dim = |v: Option<f32>| v.map_or(Dimension::auto(), Dimension::length);
     let bw = s.border.map(|b| b.width).unwrap_or(0.0);
@@ -1180,6 +1181,19 @@ pub(crate) fn paint_tree_culled(
             let inset = (s.padding.left + bw) * scale;
             let inset_top = (s.padding.top + bw) * scale;
 
+            // 盒阴影在背景之下(A3):几何 = 节点矩形平移 (dx,dy),
+            // σ = blur/2(CSS blur-radius → 高斯标准差,Chrome 同款)
+            if let Some(sh) = s.shadow.as_deref() {
+                painter.blurred_rounded_rect(
+                    x + sh.dx * scale,
+                    y + sh.dy * scale,
+                    w,
+                    h,
+                    s.corner_radius * scale,
+                    (sh.blur * 0.5) * scale,
+                    with_opacity(sh.color, op),
+                );
+            }
             if let Some(bg) = s.bg {
                 painter.fill_rounded_rect(
                     x,

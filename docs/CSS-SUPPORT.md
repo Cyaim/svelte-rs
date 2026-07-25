@@ -121,7 +121,7 @@
 | `border-radius`(单值) | ✅ | 四角独立值 C1 |
 | `box-sizing` | 📅 C2 | 缺省即 border-box(桌面直觉),`content-box` 不做 |
 | `outline` | 📅 C2 | 焦点环载体,随焦点链 |
-| `box-shadow` | ⏳ | 渲染后端(vello)有高斯模糊后开;CPU 原型不做 |
+| `box-shadow` | ✅ | **双轨落地(2026-07-25,A3)**:`x y blur 颜色` 四段形态(px 可省、无 spread/inset,arco 令牌全集)+ `none`。vello 原生 `draw_blurred_rounded_rect`;CPU 解析式(圆角矩形 SDF × 高斯 CDF,直边逐点精确、角部亚像素近似)。σ=blur/2(Chrome 口径);脏矩形按 3σ+偏移出血 |
 | `background-color` | ✅ | |
 | 渐变 `linear/radial/conic-gradient` | ⏳ | 随 vello 后端(M2);tiny-skia 也可但不提前做 |
 | `background-image` / 多背景 / `background-size` | ⏳ | 依赖图片子系统(解码/缓存),独立议题 |

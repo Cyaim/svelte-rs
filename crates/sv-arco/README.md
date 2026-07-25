@@ -5,8 +5,9 @@ Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态
 
 **状态:A1(7)+ A2(6)+ A4(10)+ A5(6)+ A6(3)= 32 组件全部落地
 (离屏 PNG 视觉验收,arco-gallery 可复现)。组件波次 A1–A6 完结,组件面
-无遗留;A3(SVG 图标管线 + box-shadow)是 sv-shell 渲染基建轨道(调研 26
-估 4–7 人周、标注"隐形深坑"),按已文档化的降级口径先行,不属组件清单。**
+无遗留;A3 之 **box-shadow 已落地**(双轨:vello 原生 / CPU 解析式,弹层件已
+回填);A3 之 SVG 图标管线(调研 26 标注"隐形深坑":usvg 描边转填充 +
+HiDPI 光栅 + 按需编入)仍是渲染基建待办,降级口径照旧。**
 
 ## 组件清单与波次
 
@@ -47,7 +48,8 @@ Comment / PageHeader(低频,后评)。
 
 - **无图标**:`fill_path` 动词已在,但 SVG 图标编译期管线(A3)未接;
   可关闭 Tag 的 ✕、loading 转圈等先用字形字符或缺省。
-- **无阴影**:box-shadow 渲染动词未落地(CSS-SUPPORT ⏳)。
+- ~~无阴影~~ **box-shadow 已落地**(2026-07-25,A3 阴影半场):弹层件
+  (Dropdown/Select/Popconfirm/Message)已回填 shadow2-down。
 - **单字重**:标题 500/600 字重等 fontique 字重选择接线,当前全 regular。
 - **无过渡动效**:transition(C2)未落地,hover/active 是瞬时切换(切换
   本身生效——条件类上的 `:active`/`:focus` 曾被 codegen 静默丢弃,本批

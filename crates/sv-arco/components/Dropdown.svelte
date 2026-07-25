@@ -21,7 +21,7 @@ let open = $state(false);
   <button class="trigger" onclick={move || open = !open}>{label} ▾</button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label={label}
-           style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 120">
+           style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 120; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1)">
     {#each options as opt, i}
       <button class="opt" onclick={move || { on_select(i as i32); open = false; }}>{opt}</button>
     {/each}

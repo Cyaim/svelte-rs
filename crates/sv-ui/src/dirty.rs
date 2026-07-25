@@ -209,6 +209,8 @@ pub fn layout_relevant(a: &crate::Style, b: &crate::Style) -> bool {
         max_height: a_max_height,
         text_wrap: a_text_wrap,
         text_align: _,
+        // 阴影纯绘制(不进 taffy),布局判据不看
+        shadow: _,
     } = a;
     let crate::Style {
         direction: b_direction,
@@ -238,6 +240,7 @@ pub fn layout_relevant(a: &crate::Style, b: &crate::Style) -> bool {
         max_height: b_max_height,
         text_wrap: b_text_wrap,
         text_align: _,
+        shadow: _,
     } = b;
 
     a_direction != b_direction

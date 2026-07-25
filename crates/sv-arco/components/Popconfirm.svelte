@@ -18,7 +18,7 @@ let open = $state(false);
   <button class="trigger" onclick={move || open = !open}>{label}</button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label={title}
-           style="padding:16; gap:16; bg:#ffffff; border:1px solid #e5e6eb; radius:4">
+           style="padding:16; gap:16; bg:#ffffff; border:1px solid #e5e6eb; radius:4; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1)">
     <text class="title">{title}</text>
     <view class="btns">
       <button class="btn btn-cancel" onclick={|| open = false}>取消</button>

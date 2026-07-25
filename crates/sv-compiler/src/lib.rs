@@ -766,6 +766,23 @@ let n = $state(0);
     }
 
     #[test]
+    fn box_shadow_parses_and_rejects_malformed() {
+        // 四段形态(px 可省,rgba 内含空格)→ BoxShadow;none 清除
+        let src = r#"<view style="box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1)">x</view>"#;
+        let code = compile(src, "c").expect("应编译成功");
+        assert!(
+            code.contains("BoxShadow") && code.contains("blur: 10f32"),
+            "box-shadow 应落 BoxShadow:\n{code}"
+        );
+        syn::parse_file(&code).unwrap();
+        let none = compile(r#"<view style="box-shadow: none">x</view>"#, "c").unwrap();
+        assert!(none.contains("shadow = None"), "\n{none}");
+        // 缺颜色 / 坏长度都报错(不静默)
+        assert!(compile(r#"<view style="box-shadow: 0 4px 10px">x</view>"#, "c").is_err());
+        assert!(compile(r#"<view style="box-shadow: a b c #000">x</view>"#, "c").is_err());
+    }
+
+    #[test]
     fn sfc_overflow_and_scroll_bindings_compile() {
         let src = r#"<script>
 let y = $state(0.0f32);

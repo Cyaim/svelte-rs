@@ -608,6 +608,38 @@ fn parse_style_with_vars(
                 "wrap" => quote! { s.flex_wrap = ::sv_ui::FlexWrap::Wrap; },
                 _ => return Err(err(format!("flex-wrap 支持 nowrap|wrap,收到 `{value}`"))),
             },
+            // box-shadow(A3):`<dx> <dy> <blur> <颜色>`(px 可省;颜色支持
+            // 全部既有形态,rgba 内含空格没关系——前三个空白段是长度,余下
+            // 整体交颜色解析器)。无 spread/inset(arco 令牌全是这四段形态);
+            // `none` 清除
+            "box-shadow" => {
+                if value == "none" {
+                    quote! { s.shadow = None; }
+                } else {
+                    let mut parts = value.split_whitespace();
+                    let mut px = |what: &str| -> Result<f32, String> {
+                        let t = parts
+                            .next()
+                            .ok_or_else(|| format!("box-shadow 缺 {what}(形态:x y blur 颜色)"))?;
+                        t.trim_end_matches("px")
+                            .parse::<f32>()
+                            .map_err(|_| format!("box-shadow 的 {what} `{t}` 不是长度"))
+                    };
+                    let dx = px("x 偏移").map_err(err)?;
+                    let dy = px("y 偏移").map_err(err)?;
+                    let blur = px("blur").map_err(err)?;
+                    let rest = parts.collect::<Vec<_>>().join(" ");
+                    if rest.is_empty() {
+                        return Err(err("box-shadow 缺颜色(形态:x y blur 颜色)".into()));
+                    }
+                    let c = color(&rest).map_err(err)?;
+                    quote! {
+                        s.shadow = Some(Box::new(::sv_ui::BoxShadow {
+                            dx: #dx, dy: #dy, blur: #blur, color: #c,
+                        }));
+                    }
+                }
+            }
             "min-width" => {
                 let v = num(value)?;
                 quote! { s.min_width = Some(#v); }
