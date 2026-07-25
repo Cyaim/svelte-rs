@@ -1835,6 +1835,33 @@ pub fn if_block(
 /// 原型版:列表值(PartialEq)变化时整块重建。每行的构建闭包运行在重建
 /// effect 的作用域里,行内 signal/effect 会被正确回收。
 /// TODO:keyed diff(移动/复用行作用域),这是后续必做的优化。
+/// 块容器镜像父节点的 flex 上下文(direction/gap/align/justify,**创建时一次**)。
+///
+/// `{#each}` 等块要一个中间容器做锚定/整体重建,但容器不该改变布局语义——
+/// 没有这一步,横排父里的列表恒竖排(direction 默认 Column),且 `.svelte`
+/// 够不着这个容器(A2 Radio.Group 横排就是这么撞出来的)。创建时快照,
+/// 父方向运行期再变不跟随(方向动态化极罕见,记录为已知限制)
+fn mirror_flex_context(doc: &Doc, parent: ViewId, container: ViewId) {
+    let ctx = doc.read(|inner| {
+        inner.nodes.get(parent).map(|n| {
+            (
+                n.style.direction,
+                n.style.gap,
+                n.style.align_items,
+                n.style.justify_content,
+            )
+        })
+    });
+    if let Some((direction, gap, align_items, justify_content)) = ctx {
+        doc.update_style(container, |s| {
+            s.direction = direction;
+            s.gap = gap;
+            s.align_items = align_items;
+            s.justify_content = justify_content;
+        });
+    }
+}
+
 pub fn each_block<T: Clone + PartialEq + 'static>(
     doc: &Doc,
     parent: ViewId,
@@ -1854,6 +1881,7 @@ pub fn each_block_else<T: Clone + PartialEq + 'static>(
 ) {
     let container = doc.create_view();
     doc.append(parent, container);
+    mirror_flex_context(doc, parent, container);
     let list = derived(items);
     let doc = doc.clone();
     effect(move || {
@@ -1892,6 +1920,7 @@ pub fn each_block_keyed<T, K>(
 {
     let container = doc.create_view();
     doc.append(parent, container);
+    mirror_flex_context(doc, parent, container);
     let doc = doc.clone();
     // 行的宿主作用域:建在**调用方**的 owner 链上(context 可达),且不在
     // 下面那个 effect 名下 —— 否则列表一变,effect 重跑会先销毁子树,
@@ -2461,6 +2490,35 @@ mod tests {
             dump.contains("行 999999") && dump.contains("空"),
             "\n{dump}"
         );
+    }
+
+    /// `{#each}` 容器镜像父节点 flex 上下文:横排父里的列表**横排**
+    /// (修前容器恒默认 Column,`.svelte` 又够不着它——A2 Radio.Group
+    /// 横排组竖排就是这么撞出来的)。keyed 变体同构同修
+    #[test]
+    fn each_container_mirrors_parent_flex_context() {
+        let doc = Doc::new();
+        let row_parent = doc.create_view();
+        doc.append(doc.root(), row_parent);
+        doc.update_style(row_parent, |s| {
+            s.direction = Direction::Row;
+            s.gap = 20.0;
+            s.align_items = AlignItems::Center;
+        });
+        let items = state(vec![1i32, 2, 3]);
+        each_block(&doc, row_parent, move || items.get(), |doc, parent, n, _| {
+            let t = doc.create_text(&format!("{n}"));
+            doc.append(parent, t);
+        });
+        // 容器 = row_parent 的唯一子节点,应镜像 direction/gap/align
+        let (dir, gap, align) = doc.read(|i| {
+            let c = i.nodes[row_parent].children[0];
+            let s = &i.nodes[c].style;
+            (s.direction, s.gap, s.align_items)
+        });
+        assert_eq!(dir, Direction::Row, "横排父里的 each 容器应横排");
+        assert_eq!(gap, 20.0, "行间距应继承父 gap");
+        assert_eq!(align, AlignItems::Center);
     }
 
     #[test]

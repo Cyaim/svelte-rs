@@ -12,7 +12,12 @@ Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态
 - **A1 静态件 ✅**:Button(全矩阵)、Tag(14 色 × 4 档)、Badge
   (standalone:count/dot)、Divider(纯线/带字/纵向)、Alert(四状态 ×
   有/无标题)、Typography 子集(字号阶梯 + 色档)、Link(四状态 + 禁用)
-- **A2 表单件**:Input、Checkbox、Radio、Switch、InputNumber
+- **A2 表单件 ✅**(2026-07-25):Input(三状态 × 四尺寸 × 禁用,双向 bind
+  + 聚焦换肤)、Checkbox(bind:checked,行/框皆可点)、Radio(受控单枚)、
+  RadioGroup(互斥,selected 双向)、Switch(两尺寸,justify 两态滑)、
+  InputNumber(button 形态步进 + 手输解析钳制 + 非法红字)。落地顺带修了
+  框架级缺口:`{#each}` 容器镜像父 flex 上下文(横排列表此前恒竖排)、
+  `.svelte` 的 `placeholder={表达式}`(组件透传 prop 用)
 - **A4 容器布局件**:Card、Grid、List、Menu(平铺)、Tabs、Progress、
   Pagination、Steps、Skeleton
 - **A5 弹层件**:Tooltip、Dropdown、Select、Modal、Message、Popconfirm

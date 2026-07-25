@@ -1,4 +1,30 @@
-# 未了结问题登记(截至 2026-07-24)
+# 未了结问题登记(截至 2026-07-25)
+
+## Electron 对标遗留(#73–#81 十轮后的完整余账,2026-07-25)
+
+对标 API 面已齐(窗口/菜单/托盘/对话框/通知/快捷键/多窗/单实例/深链/
+崩溃落盘/17 模板事件,报告 29 全表回填)。**余下各项及其前置**:
+
+- **真外部前置(代码闭环不了,等决策)**:
+  - 自动更新(Electron autoUpdater)——需更新服务器/分发方案(GitHub
+    Releases 或自建 manifest),且必须带签名校验,不做半吊子;
+  - 代码签名 + 签名安装器——需证书(launch-runbook 里 cargo-packager 产
+    的包目前未签名)。
+- **平台残角(有明确接线点,按需做)**:
+  - mac 原生右键菜单:muda 需 NSView 句柄,winit 可取但未接线(菜单栏
+    init_for_nsapp 已通,只差 show_context_menu 的 mac 臂);
+  - linux 菜单栏/托盘:muda/tray-icon 需 gtk 窗/gtk 线程,winit 非 gtk
+    ——结构性限制,当前 warn+false 优雅降级,linux 用自绘 overlay;
+  - 真原生模态子窗(Electron modal:true, parent):自绘模态弹层已够用,
+    OS 级模态需 winit 子窗 + 平台 modal;
+  - HTML 剪贴板:arboard 不提供(文本+图片已有)。
+- **设备/设计前置**:触屏(winit Touch 落 `_=>{}`,需设备验证;鸿蒙轨道);
+  元素间拖放协议(dataTransfer 类,需协议设计);mouseover/out、
+  pointerover/out/cancel/capture(桌面低频,enter/leave 已覆盖)。
+- **已记录的实现内限制**(模块文档有案):单实例 argv 含换行拆散、转发
+  通道慢连接串行(localhost 面);win 菜单加速键按键触发需
+  TranslateAccelerator(显示正常,应用内快捷键层可承接);多窗菜单同
+  id 路由到先注册窗(用前缀 id 绕行);CPU 后端透明窗画不透明底。
 
 > 这一批工作横跨增量布局、ADR-2 ③、`sv check`、以及三种动画格式。
 > 每条线各自的 README / 计划文档里都写了缺口,但**散着放就等于没写** ——
