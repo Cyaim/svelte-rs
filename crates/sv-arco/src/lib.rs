@@ -37,6 +37,10 @@ include!(concat!(env!("OUT_DIR"), "/radio_group.rs"));
 include!(concat!(env!("OUT_DIR"), "/switch.rs"));
 include!(concat!(env!("OUT_DIR"), "/input.rs"));
 include!(concat!(env!("OUT_DIR"), "/input_number.rs"));
+// A6 数据重件
+include!(concat!(env!("OUT_DIR"), "/table.rs"));
+include!(concat!(env!("OUT_DIR"), "/tree.rs"));
+include!(concat!(env!("OUT_DIR"), "/date_picker.rs"));
 // A5 弹层件
 include!(concat!(env!("OUT_DIR"), "/tooltip.rs"));
 include!(concat!(env!("OUT_DIR"), "/dropdown.rs"));

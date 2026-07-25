@@ -1848,20 +1848,25 @@ fn mirror_flex_context(doc: &Doc, parent: ViewId, container: ViewId) {
                 n.style.gap,
                 n.style.align_items,
                 n.style.justify_content,
+                n.style.flex_wrap,
             )
         })
     });
-    if let Some((direction, gap, align_items, justify_content)) = ctx {
+    if let Some((direction, gap, align_items, justify_content, flex_wrap)) = ctx {
         doc.update_style(container, |s| {
             s.direction = direction;
             s.gap = gap;
             s.align_items = align_items;
             s.justify_content = justify_content;
-            // 横排父:容器在主轴上填满(否则 fit-content 让子节点的
-            // flex-grow 无余量可分——Grid 列比例靠它)。竖排父不动:
-            // 竖向主轴抢余量会改变既有列布局
+            // 折行也镜像(A6 DatePicker 日格撞出:wrap 父里的 {#each} 不折行)
+            s.flex_wrap = flex_wrap;
+            // 横排父:容器在主轴上填满且**可压缩**(grow 分余量给 Grid 列比例;
+            // shrink=1 让内容超宽时容器压回父约束——本仓 Style 缺省 shrink=0,
+            // 不给的话 wrap 父里的日历格永不折行,A6 DatePicker 撞出)。
+            // 竖排父不动:竖向主轴抢余量会改变既有列布局
             if direction == Direction::Row {
                 s.flex_grow = 1.0;
+                s.flex_shrink = 1.0;
             }
         });
     }

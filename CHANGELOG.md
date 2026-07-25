@@ -26,6 +26,14 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **sv-arco A6 数据重件三组件——组件波次 A1–A6 全完结,共 32 组件
+  (D 轨道,2026-07-25)**:Table(等分列 flex-grow、表头 gray-2、行分隔
+  + hover)、Tree(两级降级版:u64 位掩码展开、叶选中 + (组,叶) 回调)、
+  DatePicker(内联月面板:蔡勒历法纯算术、月导航跨年进位、选日回调;
+  测试钉 2026-07=31 天周三起、6 月 30 天、连翻 7 月跨年)。
+  **框架级修复(日历撞出)**:块容器镜像补 `flex_wrap` + Row 情形
+  `flex_shrink=1`(本仓 Style 缺省 shrink=0,内容超宽的镜像容器压不回父
+  约束 → wrap 父里的 {#each} 永不折行)。
 - **sv-arco A5 弹层件六组件——计划内组件波次 A0–A5 完结,共 29 组件
   (D 轨道,2026-07-25)**:Tooltip(sv_ui::tooltip 原语代付 400ms 延时/
   防抖/a11y)、Dropdown(点击下拉,on_select(i))、Select(单选 selected
