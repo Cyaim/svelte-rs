@@ -604,6 +604,8 @@ impl Cg<'_> {
         let mut active_conds: Vec<(TokenStream, TokenStream)> = Vec::new();
         let mut focus_static: Vec<TokenStream> = Vec::new();
         let mut focus_conds: Vec<(TokenStream, TokenStream)> = Vec::new();
+        let mut disabled_static: Vec<TokenStream> = Vec::new();
+        let mut disabled_conds: Vec<(TokenStream, TokenStream)> = Vec::new();
         // 元素类型规则打底(specificity 直觉:元素 < 类)
         let tag_name = match tag {
             Tag::View => "view",
@@ -627,6 +629,9 @@ impl Cg<'_> {
             if let Some(f) = &entry.focus {
                 focus_static.push(f.clone());
             }
+            if let Some(d) = &entry.disabled {
+                disabled_static.push(d.clone());
+            }
         }
         for attr in attrs.iter().filter(|a| a.name == "class") {
             match &attr.value {
@@ -648,6 +653,9 @@ impl Cg<'_> {
                         }
                         if let Some(f) = &entry.focus {
                             focus_static.push(f.clone());
+                        }
+                        if let Some(d) = &entry.disabled {
+                            disabled_static.push(d.clone());
                         }
                     }
                 }
@@ -762,6 +770,9 @@ impl Cg<'_> {
                 if let Some(f) = &entry.focus {
                     focus_conds.push((cond.clone(), f.clone()));
                 }
+                if let Some(d) = &entry.disabled {
+                    disabled_conds.push((cond.clone(), d.clone()));
+                }
                 class_conds.push((cond, setters));
             } else if let Some(key) = attr.name.strip_prefix("style:") {
                 let AttrValue::Expr(e) = &attr.value else {
@@ -786,7 +797,8 @@ impl Cg<'_> {
         let has_hover = !hover_static.is_empty() || !hover_conds.is_empty();
         let has_active = !active_static.is_empty() || !active_conds.is_empty();
         let has_focus = !focus_static.is_empty() || !focus_conds.is_empty();
-        let has_state = has_hover || has_active || has_focus;
+        let has_disabled = !disabled_static.is_empty() || !disabled_conds.is_empty();
+        let has_state = has_hover || has_active || has_focus || has_disabled;
         // 用户自己的指针回调(有 :hover 时与内部状态接线合成,避免互相覆盖)
         let user_enter = attrs.iter().find(|a| a.name == "onpointerenter");
         let user_leave = attrs.iter().find(|a| a.name == "onpointerleave");
@@ -854,6 +866,15 @@ impl Cg<'_> {
                 .map(|(c, a)| quote! { if #c && __ac.get() { #a } });
             let active_block = if has_active {
                 quote! { if __ac.get() { #(#active_static)* } #(#active_arms)* }
+            } else {
+                TokenStream::new()
+            };
+            // :disabled 垫最后:禁用态盖过一切交互伪类(浏览器同款直觉)
+            let disabled_arms = disabled_conds
+                .iter()
+                .map(|(c, d)| quote! { if #c && __dis.get() { #d } });
+            let disabled_block = if has_disabled {
+                quote! { if __dis.get() { #(#disabled_static)* } #(#disabled_arms)* }
             } else {
                 TokenStream::new()
             };
@@ -986,6 +1007,11 @@ impl Cg<'_> {
             } else {
                 TokenStream::new()
             };
+            // __dis 在元素级声明(不进块作用域):attrs 循环里的 disabled
+            // 属性 arm 要写它(镜像 disabled 态进响应式,样式重算才追得上)
+            if has_disabled {
+                ts.extend(quote! { let __dis = ::sv_reactive::state(false); });
+            }
             ts.extend(quote! {
                 {
                     #hv_decl
@@ -998,6 +1024,7 @@ impl Cg<'_> {
                         #hover_block
                         #active_block
                         #(#style_directives)*
+                        #disabled_block
                     });
                     #wiring
                     #ac_wiring
@@ -1416,19 +1443,36 @@ impl Cg<'_> {
                     AttrValue::Expr(e) => {
                         let expr = self.expr(e, scope, false)?;
                         // disabled effect 按值捕获 plain;与同级属性争同一 plain
-                        // 会 E0382,补外层捕获份(与 value/checked 同款)
+                        // 会 E0382,补外层捕获份(与 value/checked 同款)。
+                        // 元素带 :disabled 伪类时,同一 effect 顺手写镜像信号
+                        // __dis(样式重算的响应式依赖——节点 bool 不是信号,
+                        // 不镜像样式追不上禁用切换)
+                        let mirror = if has_disabled {
+                            quote! { __dis.set(__d_now); }
+                        } else {
+                            TokenStream::new()
+                        };
                         let block = quote! {
                             {
                                 let __d_doc = __doc.clone();
                                 let __d_el = #el;
-                                ::sv_reactive::effect(move || { __d_doc.set_disabled(__d_el, #expr); });
+                                ::sv_reactive::effect(move || {
+                                    let __d_now = #expr;
+                                    __d_doc.set_disabled(__d_el, __d_now);
+                                    #mirror
+                                });
                             }
                         };
                         ts.extend(self.with_captured_plain(block, scope));
                     }
                     // 裸 `disabled`(或 disabled="...")→ 恒禁用,建树时设一次
                     AttrValue::Str { .. } => {
-                        ts.extend(quote! { __doc.set_disabled(#el, true); });
+                        let mirror = if has_disabled {
+                            quote! { __dis.set(true); }
+                        } else {
+                            TokenStream::new()
+                        };
+                        ts.extend(quote! { __doc.set_disabled(#el, true); #mirror });
                     }
                 },
                 name if name.starts_with("bind:") => {
@@ -1797,7 +1841,7 @@ impl Cg<'_> {
                         ));
                     };
                     match value.as_str() {
-                        "below" | "above" | "left" | "right" | "center" => side = value.clone(),
+                        "below" | "above" | "left" | "right" | "center" | "top" => side = value.clone(),
                         other => {
                             return Err(CompileError::at_offset(
                                 self.source,
@@ -1911,6 +1955,8 @@ impl Cg<'_> {
         };
         let anchor_ts = match side.as_str() {
             "center" => quote! { ::sv_ui::Anchor::WindowCenter },
+            // 顶部居中(Message 全局提示惯用位)
+            "top" => quote! { ::sv_ui::Anchor::WindowTop },
             s => {
                 let side_ident = match s {
                     "below" => quote! { Below },

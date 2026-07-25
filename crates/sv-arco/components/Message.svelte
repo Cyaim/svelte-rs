@@ -15,7 +15,7 @@ $props {
 </script>
 
 <view>
-  <overlay open={open} anchor="center" ondismiss={|| open = false}
+  <overlay open={open} anchor="top" ondismiss={|| open = false}
            aria-label="全局提示"
            style="radius:2">
     <view class="msg st-info"

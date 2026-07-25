@@ -94,10 +94,11 @@
     `disabled_focus_surface_tab_skip_blur_and_focus_noop`(sv-ui)。
     **方法论点**:①的病根是"公开 getter 设了门,内部遍历读裸字段"——同一语义
     两个读取口,门只装在一个上。加交互门时应 grep 全部字段读取点,而不只改 getter。
-  - **⏳ Phase 2:`:disabled` 伪类样式**(未做):要把 disabled 态接进 `bind_style`
-    重算(disabled 由 `disabled={expr}` 的 effect 改,非指针驱动的 `__hv` 类状态,
-    重算闭包需跟随该 expr 的响应式)。当前 `<style>` 里写 `:disabled` 仍硬报错。
-    禁用态**功能**已全,只差**视觉**(变灰);A2 表单件可先用条件类/内联样式绕行。
+  - **~~Phase 2:`:disabled` 伪类样式~~ ✅ 2026-07-25**:按预记方案落地——
+    元素级镜像信号 `__dis`,`disabled={expr}` 的 effect 同步写节点位与镜像,
+    样式重算尾追 `:disabled` 块(垫最后盖过 hover/active/focus,浏览器直觉)。
+    规则头与嵌套 `&:disabled` 两形态都认;Input.svelte 已从条件类迁伪类
+    (首个真组件验收)。守卫 disabled_pseudo_class_tracks_attr。
 - **~~`oncontextmenu` 右键菜单~~** ✅ 2026-07-24:`ViewNode.on_context_menu:
   Fn(f32, f32)`(逻辑坐标)+ `set_on_context_menu`/`context_menu_handler`(禁用节点
   取不到,同点击门);shell `Pane::handle_window_event` 加 `MouseButton::Right` 命中

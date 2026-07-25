@@ -35,6 +35,9 @@ pub enum Anchor {
     Point(f32, f32),
     /// 窗口居中(对话框)
     WindowCenter,
+    /// 窗口顶部居中(全局提示 Message 的惯用位;距顶 24 逻辑 px,arco
+    /// message 顶距口径)
+    WindowTop,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
