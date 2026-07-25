@@ -64,6 +64,11 @@ let items = $state(vec![String::from("a")]);
   <view class="h" aria-label={label}
         onpointerenter={|| { let _ = label.len(); }}
         onpointerleave={|| { let _ = label.len(); }}></view>
+
+  <!-- 空体 {#each} 特判路径(早退分支不走 list_cl 内层捕获):语句级外层捕获份
+       (每个块节点一份)是它不 E0382 的唯一防线,两个空体 each 共享 label 钉住它。 -->
+  {#each make(label.clone()) as _e1}{/each}
+  {#each make(label.clone()) as _e2}{/each}
 </view>
 
 <style>

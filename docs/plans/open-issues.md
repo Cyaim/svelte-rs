@@ -59,6 +59,15 @@
   a11y `node.set_disabled()` + 不广告 Click/Focus 动作。codegen `disabled={表达式}`
   反应式 effect / 裸 `disabled` 恒 true。守卫:`disabled_gates_handlers_and_focus`
   (sv-ui)+ `disabled_attr_compiles`(sv-compiler)。
+  - **✅ 2026-07-25 焦点面补漏**(逐行复核发现落地时漏了两处):① Tab 环
+    (`focus_next/prev` 走的 `focusables()`)查的是**裸** `focusable` 字段,Tab
+    会落在禁用节点上——与 `focusable()` getter 的门直接矛盾,已改为同门过滤;
+    ② 获焦期间被 `set_disabled(true)` 不清焦点——焦点环留在禁用控件上、TextInput
+    的 IME 会话不关、键盘事件(key_handler 无禁用门)继续派发,已改为立即 `blur()`
+    (浏览器同款);顺带 ③ `focus(禁用节点)` 改 no-op(浏览器同款)。守卫:
+    `disabled_focus_surface_tab_skip_blur_and_focus_noop`(sv-ui)。
+    **方法论点**:①的病根是"公开 getter 设了门,内部遍历读裸字段"——同一语义
+    两个读取口,门只装在一个上。加交互门时应 grep 全部字段读取点,而不只改 getter。
   - **⏳ Phase 2:`:disabled` 伪类样式**(未做):要把 disabled 态接进 `bind_style`
     重算(disabled 由 `disabled={expr}` 的 effect 改,非指针驱动的 `__hv` 类状态,
     重算闭包需跟随该 expr 的响应式)。当前 `<style>` 里写 `:disabled` 仍硬报错。
