@@ -82,9 +82,9 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         # backend-vello:GPU 后端;lottie,pag:动画 feature(默认关,须专门测一遍
         # 否则默认 test 道照不到 sv-shell 的矢量/PAG 路径与那 5 个门控测试);
-        # dialogs,notifications,opener:原生集成(默认关)。ubuntu 依赖镜像
-        # 预装的 libgtk-3-dev(rfd gtk3 后端)
-        features: [backend-vello, "lottie,pag", "dialogs,notifications,opener"]
+        # dialogs,…,tray:原生集成(默认关)。ubuntu 依赖镜像预装的
+        # libgtk-3-dev(rfd gtk3 后端与 muda/tray-icon 的 linux 构建)
+        features: [backend-vello, "lottie,pag", "dialogs,notifications,opener,menu,tray"]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -251,9 +251,9 @@ jobs:
       - name: clippy(lottie,pag)
         run: cargo clippy -p sv-shell --all-targets --features lottie,pag -- -D warnings
 
-      # 同理:原生集成三 feature 默认关(native 模块的 lint 默认道照不到)
-      - name: clippy(dialogs,notifications,opener)
-        run: cargo clippy -p sv-shell --all-targets --features dialogs,notifications,opener -- -D warnings
+      # 同理:原生集成五 feature 默认关(native/menu/tray 模块的 lint 默认道照不到)
+      - name: clippy(dialogs,notifications,opener,menu,tray)
+        run: cargo clippy -p sv-shell --all-targets --features dialogs,notifications,opener,menu,tray -- -D warnings
 
   # **这里不写 `name:`,是被 GitHub 拒过一次换来的。**
   # 原来写的是 `name: MSRV (${{ env.MSRV }})` —— 而 job 级的 `name` **不能用

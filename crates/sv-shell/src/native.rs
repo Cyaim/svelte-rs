@@ -13,7 +13,10 @@
 //! 稳定门面而非 re-export:消费方不接触 rfd/notify-rust 类型,后端 crate
 //! 可换(与 [`crate::window::ColorTheme`] 不漏 winit 同一纪律)。
 
-use std::path::{Path, PathBuf};
+#[cfg(feature = "opener")]
+use std::path::Path;
+#[cfg(feature = "dialogs")]
+use std::path::PathBuf;
 
 /// 文件对话框的公共选项(全部可缺省)。
 ///
