@@ -26,6 +26,19 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **sv-arco A4 容器布局件十组件(D 轨道,2026-07-25)**:Card(标题/extra/
+  children 插槽 + 46px 头 + 分隔线)、GridRow/GridCol(span 比例列——无
+  百分比宽度以 flex-grow 降级,@attach 写入)、List(头 + 行分隔 + hover
+  fill-1)、Menu(vertical 平铺,选中 fill-2 底 primary-6 文)、Tabs(line
+  形态墨条 2px,占位恒在切换不跳)、Progress(line 四状态,条宽 @attach
+  按 percent 算)、Pagination(全量页码,active primary-1 底、越界钳)、
+  Steps(circle 三态 finish/process/wait + 连线变色)、Skeleton(行占位,
+  末行 60%)。11 项行为测试 + gallery 展区。
+  **框架级修复(Grid 撞出)**:块容器「镜像父 flex 上下文」从 each 扩展到
+  **if/key/await/mount 全部块原语**——`{@render}` 编译为 key_block,其容器
+  竖排把 Grid 列隔断;镜像 direction 为 Row 时容器 flex-grow=1 填主轴
+  (否则子列的比例 grow 无余量可分)。virtual_list 刻意不镜像(虚拟化
+  偏移按竖排算)。
 - **sv-arco A2 表单件六组件(D 轨道,2026-07-25)**:Checkbox(bind:checked,
   行/框皆可点、单点派发不双触发)、Radio(受控)+ RadioGroup(互斥,
   selected 双向 i32)、Switch(两尺寸,padding+justify 两态滑,无动效版)、

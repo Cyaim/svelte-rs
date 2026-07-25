@@ -181,6 +181,7 @@ pub fn await_block<T, Fut>(
 {
     let container = doc.create_view();
     doc.append(parent, container);
+    crate::mirror_flex_context(doc, parent, container);
     let value = state::<Option<Rc<T>>>(None);
     let current: Rc<Cell<Option<TaskId>>> = Rc::new(Cell::new(None));
 

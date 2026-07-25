@@ -3624,6 +3624,7 @@ dependencies = [
  "sv-arco-tokens",
  "sv-compiler",
  "sv-reactive",
+ "sv-shell",
  "sv-ui",
 ]
 

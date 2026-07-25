@@ -22,3 +22,7 @@ sv-arco-tokens = { workspace = true }
 [build-dependencies]
 sv-compiler = { workspace = true }
 sv-arco-tokens = { workspace = true }
+
+[dev-dependencies]
+# 布局落地冒烟(离屏渲一帧证明 taffy 排版无塌陷)用;组件本体不依赖壳
+sv-shell = { workspace = true }

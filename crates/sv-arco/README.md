@@ -3,7 +3,8 @@
 Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态,
 设计令牌来自 [`sv-arco-tokens`](../sv-arco-tokens/)。
 
-**状态:A1 静态件七件全部落地(离屏 PNG 视觉验收,arco-gallery 可复现)。**
+**状态:A1 静态件七件 + A2 表单件六件 + A4 容器布局件十件全部落地
+(离屏 PNG 视觉验收,arco-gallery 可复现);A5 弹层件进行中。**
 
 ## 组件清单与波次
 
@@ -18,8 +19,12 @@ Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态
   InputNumber(button 形态步进 + 手输解析钳制 + 非法红字)。落地顺带修了
   框架级缺口:`{#each}` 容器镜像父 flex 上下文(横排列表此前恒竖排)、
   `.svelte` 的 `placeholder={表达式}`(组件透传 prop 用)
-- **A4 容器布局件**:Card、Grid、List、Menu(平铺)、Tabs、Progress、
-  Pagination、Steps、Skeleton
+- **A4 容器布局件 ✅**(2026-07-25):Card(标题/extra/children 插槽)、
+  Grid(GridRow+GridCol,span 比例列——无百分比宽度用 flex-grow 降级)、
+  List(头 + 分隔行 + hover)、Menu(vertical 平铺选中态)、Tabs(line 形态
+  墨条)、Progress(line 四状态)、Pagination(全量页码 + 越界钳,无折叠)、
+  Steps(circle 三态)、Skeleton(行占位,无闪动)。落地顺带把块容器
+  (if/key/await/mount)全部纳入「镜像父 flex 上下文」修复(each 已先行)
 - **A5 弹层件**:Tooltip、Dropdown、Select、Modal、Message、Popconfirm
 - **A6 数据重件**:Table、Tree、DatePicker 族
 
