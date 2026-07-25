@@ -24,7 +24,7 @@ let open = $state(false);
   </button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label="选择器"
-           style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 160">
+           style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 160; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1)">
     {#each options as opt, i}
       <button class="opt" class:opt-on={selected == i as i32}
               onclick={move || { selected = i as i32; open = false; }}>{opt}</button>

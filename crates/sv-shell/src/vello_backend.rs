@@ -169,6 +169,26 @@ impl Painter for VelloPainter {
             .fill(Fill::NonZero, Affine::IDENTITY, pcolor(color), None, &rect);
     }
 
+    /// box-shadow:vello 原生模糊圆角矩形(GPU 解析式,与 CPU 端同一 σ 口径)
+    fn blurred_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radius: f32,
+        sigma: f32,
+        color: Color,
+    ) {
+        self.scene.draw_blurred_rounded_rect(
+            Affine::IDENTITY,
+            vello::kurbo::Rect::new(x as f64, y as f64, (x + w) as f64, (y + h) as f64),
+            pcolor(color),
+            radius as f64,
+            sigma as f64,
+        );
+    }
+
     fn stroke_rounded_rect(
         &mut self,
         x: f32,

@@ -546,6 +546,30 @@ pub trait Painter {
     /// 位图是"画不出来就整块内容消失"的动词,静默 no-op 的默认实现会让新
     /// 后端悄悄丢图。
     fn draw_image(&mut self, x: f32, y: f32, w: f32, h: f32, img: &PixelImage);
+
+    /// 高斯模糊圆角矩形(box-shadow 的载体;A3 渲染基建)。
+    ///
+    /// `sigma` 是高斯标准差(物理像素;CSS blur-radius ≈ 2σ,换算在调用方)。
+    /// 阴影画在内容之下,几何 = 矩形本体(偏移在调用方并入 x/y)。
+    ///
+    /// **有默认实现是刻意的**(与 fill_path 的纪律相反而互补):阴影是
+    /// **装饰性**动词——新后端画不出模糊,退化成实心圆角矩形(σ 归零)
+    /// 仍是"能看的阴影",不会像漏画内容那样让 UI 缺块;逼实现者先写
+    /// 模糊反而挡住了后端起步。质量要求高的后端自行覆写
+    /// (tiny-skia 解析式 / vello 原生)。
+    #[allow(clippy::too_many_arguments)]
+    fn blurred_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radius: f32,
+        _sigma: f32,
+        color: Color,
+    ) {
+        self.fill_rounded_rect(x, y, w, h, radius, color);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -617,6 +641,16 @@ pub enum PaintCmd {
         hash: u64,
         bbox: (i32, i32, i32, i32),
     },
+    /// 高斯模糊圆角矩形(box-shadow;σ 取整,几何为矩形本体)
+    Shadow {
+        x: i32,
+        y: i32,
+        w: i32,
+        h: i32,
+        radius: i32,
+        sigma: i32,
+        color: Color,
+    },
 }
 
 #[derive(Default)]
@@ -632,6 +666,27 @@ impl Painter for RecordingPainter {
             w: w as i32,
             h: h as i32,
             radius: radius as i32,
+            color,
+        });
+    }
+
+    fn blurred_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radius: f32,
+        sigma: f32,
+        color: Color,
+    ) {
+        self.cmds.push(PaintCmd::Shadow {
+            x: x as i32,
+            y: y as i32,
+            w: w as i32,
+            h: h as i32,
+            radius: radius as i32,
+            sigma: sigma as i32,
             color,
         });
     }
@@ -955,6 +1010,27 @@ fn rounded_rect_path(pb: &mut PathBuilder, x: f32, y: f32, w: f32, h: f32, r: f3
     pb.close();
 }
 
+/// 误差函数近似(Abramowitz–Stegun 7.1.26,|误差|<1.5e-7)——
+/// 解析式阴影的高斯 CDF 用。系数保留出处原文位数(f32 自会截断),
+/// 便于与文献逐字核对
+#[allow(clippy::excessive_precision)]
+fn erf_approx(x: f32) -> f32 {
+    let sign = if x < 0.0 { -1.0 } else { 1.0 };
+    let x = x.abs();
+    let t = 1.0 / (1.0 + 0.3275911 * x);
+    let y = 1.0
+        - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t
+            + 0.254829592)
+            * t
+            * (-x * x).exp();
+    sign * y
+}
+
+/// 标准正态 CDF:Φ(x) = ½(1 + erf(x/√2))
+fn gauss_cdf(x: f32) -> f32 {
+    0.5 * (1.0 + erf_approx(x / std::f32::consts::SQRT_2))
+}
+
 fn blend_pixel(
     data: &mut [PremultipliedColorU8],
     pw: u32,
@@ -981,6 +1057,53 @@ fn blend_pixel(
 }
 
 impl Painter for TinySkiaPainter<'_> {
+    /// 解析式高斯阴影:圆角矩形 SDF 过标准正态 CDF(alpha = Φ(-d/σ))。
+    /// 直边上与真高斯卷积**逐点相等**(1D 情形闭式),圆角区是近似
+    /// (SDF 各向同性 vs 卷积各向异性,偏差亚像素级)——UI 阴影口径够用,
+    /// 免掉 tiny-skia 没有的模糊滤镜与整幅中间缓冲
+    fn blurred_rounded_rect(
+        &mut self,
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        radius: f32,
+        sigma: f32,
+        color: Color,
+    ) {
+        if !(w > 0.0 && h > 0.0 && sigma.is_finite()) {
+            return;
+        }
+        if sigma <= 0.5 {
+            return self.fill_rounded_rect(x, y, w, h, radius, color);
+        }
+        // 3σ 出血覆盖 99.7% 能量;与当前裁剪交集后逐像素
+        let pad = sigma * 3.0;
+        let Some((bx, by, bw, bh)) = self.clipped(x - pad, y - pad, w + 2.0 * pad, h + 2.0 * pad)
+        else {
+            return;
+        };
+        let (hw, hh) = (w / 2.0, h / 2.0);
+        let (cx, cy) = (x + hw, y + hh);
+        let r = radius.clamp(0.0, hw.min(hh));
+        let (pw, ph) = (self.pixmap.width(), self.pixmap.height());
+        let data = self.pixmap.pixels_mut();
+        let (x0, x1) = (bx.floor() as i32, (bx + bw).ceil() as i32);
+        let (y0, y1) = (by.floor() as i32, (by + bh).ceil() as i32);
+        for py in y0..y1 {
+            let dy = (py as f32 + 0.5 - cy).abs() - (hh - r);
+            for px in x0..x1 {
+                let dx = (px as f32 + 0.5 - cx).abs() - (hw - r);
+                // 圆角矩形 SDF(iq 标准式)
+                let d = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - r;
+                let cov = (255.0 * gauss_cdf(-d / sigma)).round().clamp(0.0, 255.0) as u8;
+                if cov > 0 {
+                    blend_pixel(data, pw, ph, px, py, color, cov);
+                }
+            }
+        }
+    }
+
     fn fill_rounded_rect(&mut self, x: f32, y: f32, w: f32, h: f32, radius: f32, color: Color) {
         let Some((x, y, w, h)) = self.clipped(x, y, w, h) else {
             return;

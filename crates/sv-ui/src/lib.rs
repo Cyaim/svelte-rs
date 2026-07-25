@@ -117,6 +117,18 @@ pub struct Border {
     pub color: Color,
 }
 
+/// 盒阴影(A3 渲染基建;v0:单层外阴影、无 spread/inset——arco 令牌全是
+/// `x y blur rgba` 形态,spread 恒 0)。`blur` 是 CSS blur-radius 口径
+/// (高斯 σ ≈ blur/2,与 Chrome 一致);渲染在背景**之下**,几何 = 节点
+/// 矩形平移 (dx, dy)
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct BoxShadow {
+    pub dx: f32,
+    pub dy: f32,
+    pub blur: f32,
+    pub color: Color,
+}
+
 /// 主轴排布(CSS justify-content 子集;taffy 直通,调研 23)
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
 pub enum JustifyContent {
@@ -231,6 +243,8 @@ pub struct Style {
     /// 文本折行(Text 叶子;Button/Checkbox 恒单行)
     pub text_wrap: TextWrap,
     pub text_align: TextAlign,
+    /// 盒阴影(冷字段 Box 化:绝大多数节点无阴影,只付 8B 指针)
+    pub shadow: Option<Box<BoxShadow>>,
 }
 
 impl Default for Style {
@@ -265,6 +279,7 @@ impl Default for Style {
             max_width: None,
             max_height: None,
             text_wrap: TextWrap::Wrap,
+            shadow: None,
             text_align: TextAlign::Left,
         }
     }
@@ -306,6 +321,7 @@ impl PartialEq for Style {
             max_height,
             text_wrap,
             text_align,
+            shadow,
         } = self;
         let fs_eq =
             (font_size.is_nan() && other.font_size.is_nan()) || *font_size == other.font_size;
@@ -336,6 +352,7 @@ impl PartialEq for Style {
             && *max_height == other.max_height
             && *text_wrap == other.text_wrap
             && *text_align == other.text_align
+            && *shadow == other.shadow
     }
 }
 

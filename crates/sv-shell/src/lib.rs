@@ -1589,6 +1589,92 @@ mod tests {
         assert_eq!(rec.cmds, rec2.cmds, "命令流应确定性可重放");
     }
 
+    /// box-shadow(A3):命令流里阴影在背景**之前**且几何偏移正确;
+    /// CPU 解析式渲染在矩形下方真的落了暗像素、且羽化随距离衰减
+    #[test]
+    fn box_shadow_paints_under_bg_and_feathers() {
+        let doc = Doc::new();
+        let (_, _scope) = create_root(|| {
+            let card = doc.create_view();
+            doc.append(doc.root(), card);
+            doc.update_style(card, |s| {
+                s.width = Some(60.0);
+                s.height = Some(30.0);
+                s.bg = Some(sv_ui::Color::rgb(255, 255, 255));
+                s.corner_radius = 4.0;
+                s.shadow = Some(Box::new(sv_ui::BoxShadow {
+                    dx: 0.0,
+                    dy: 4.0,
+                    blur: 10.0,
+                    color: sv_ui::Color::rgba(0, 0, 0, 128),
+                }));
+            });
+        });
+        let placed = layout_tree(&doc, 120.0, 90.0);
+        let mut rec = RecordingPainter::default();
+        paint_tree(&doc, &placed, &mut rec, 1.0);
+        // 根无 bg → 第一条即阴影,第二条卡片底
+        assert!(
+            matches!(
+                rec.cmds[0],
+                PaintCmd::Shadow { y: 4, sigma: 5, radius: 4, .. }
+            ),
+            "阴影应先于背景且 dy=4/σ=blur/2=5:{:?}",
+            rec.cmds
+        );
+        assert!(
+            matches!(rec.cmds[1], PaintCmd::FillRect { .. }),
+            "背景紧随其后:{:?}",
+            rec.cmds
+        );
+
+        // CPU 像素实证:白底上,矩形正下方(阴影带)应变暗,越远越浅
+        let (pixmap, _) = render_frame(&doc, 120, 90, 1.0);
+        let px = |x: u32, y: u32| pixmap.pixel(x, y).map(|p| p.red()).unwrap_or(255);
+        // 卡片 (0,0,60,30) + dy4 blur10 → y=36 在阴影带内、y=60 在 3σ 外
+        let near = px(30, 36);
+        let far = px(30, 60);
+        assert!(near < 250, "近处应有阴影暗化(得 {near})");
+        assert!(far > near, "远处应比近处浅(近 {near} 远 {far})");
+        // 卡片本体仍是白色(阴影画在背景之下)
+        assert_eq!(px(30, 15), 255, "卡片内部应为纯白底");
+    }
+
+    /// box-shadow 的脏矩形出血:带阴影节点的损伤足迹必须含 3σ 羽化 + 偏移,
+    /// 否则增量重绘会留鬼影
+    #[test]
+    fn box_shadow_inflates_damage_ink() {
+        let doc = Doc::new();
+        let (_, _scope) = create_root(|| {
+            let v = doc.create_view();
+            doc.append(doc.root(), v);
+            doc.update_style(v, |s| {
+                s.width = Some(50.0);
+                s.height = Some(20.0);
+                s.bg = Some(sv_ui::Color::WHITE);
+                s.shadow = Some(Box::new(sv_ui::BoxShadow {
+                    dx: 0.0,
+                    dy: 4.0,
+                    blur: 10.0,
+                    color: sv_ui::Color::rgba(0, 0, 0, 26),
+                }));
+            });
+        });
+        let placed = layout_tree(&doc, 200.0, 100.0);
+        let p = placed
+            .iter()
+            .find(|p| doc.read(|i| i.nodes.get(p.id).is_some_and(|n| n.style.shadow.is_some())))
+            .expect("应有带阴影节点");
+        let ink = doc.read(|i| damage::node_ink(i, p, 1.0, 200));
+        // 底边出血 ≥ dy + 1.5×blur = 19
+        assert!(
+            ink.y1 >= (p.rect.y + p.rect.h + 19.0) as i32,
+            "损伤下沿应含阴影羽化:ink.y1={} rect 底={}",
+            ink.y1,
+            p.rect.y + p.rect.h
+        );
+    }
+
     /// GPU/CPU 离屏对拍:同一 Doc 各自出图,非白像素数应同数量级
     /// (字体光栅路径不同,不做逐像素对比;无 GPU adapter 时跳过)
     #[cfg(feature = "backend-vello")]
@@ -2444,6 +2530,7 @@ mod tests {
                 PaintCmd::Path { .. } => "path",
                 PaintCmd::StrokePath { .. } => "strokepath",
                 PaintCmd::Image { .. } => "image",
+                PaintCmd::Shadow { .. } => "shadow",
             };
             // 连续的 glyphs 只记一次:条数由 fallback 决定,不进形状
             if !(tag == "glyphs" && shape.last() == Some(&"glyphs")) {

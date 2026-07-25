@@ -31,7 +31,8 @@ $props {
 /*ARCO_TOKENS*/
 
 .msg { padding: 10px 16px; radius: var(--border-radius-small);
-  bg: var(--color-bg-2); border: 1px solid var(--gray-3); }
+  bg: var(--color-bg-2); border: 1px solid var(--gray-3);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1); }
 .st-info { bg: var(--primary-1); border: 1px solid var(--primary-3); }
 .st-success { bg: var(--success-1); border: 1px solid var(--success-3); }
 .st-warning { bg: var(--warning-1); border: 1px solid var(--warning-3); }

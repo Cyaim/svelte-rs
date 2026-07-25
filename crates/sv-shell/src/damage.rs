@@ -237,6 +237,18 @@ pub(crate) fn node_ink(
     let Some(n) = inner.nodes.get(p.id) else {
         return r;
     };
+    // 盒阴影出血(A3):阴影几何 = 矩形平移 (dx,dy) + 3σ 羽化(σ=blur/2
+    // → 1.5×blur)。不并进去的话,带阴影节点动一下会在增量重绘里留鬼影
+    if let Some(sh) = n.style.shadow.as_deref() {
+        let pad = 1.5 * sh.blur;
+        let shadow_rect = Rect {
+            x: p.rect.x + sh.dx - pad,
+            y: p.rect.y + sh.dy - pad,
+            w: p.rect.w + 2.0 * pad,
+            h: p.rect.h + 2.0 * pad,
+        };
+        r = r.union(&PhysRect::outward(shadow_rect, scale, 0.0));
+    }
     let has_text = matches!(n.kind, ElementKind::Text | ElementKind::Button) && !n.text.is_empty();
     if has_text {
         let fs = crate::render::resolve_font_size(inner, p.id);
