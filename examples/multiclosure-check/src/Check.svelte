@@ -47,9 +47,12 @@ let items = $state(vec![String::from("a")]);
         }}></view>
 
   <!-- onpointerdown/up 直设路径(无 :active,走 with_captured_plain):同级两个
-       move 处理器各按值捕获非 Copy 的 label,修复前第二个 E0382。 -->
+       move 处理器各按值捕获非 Copy 的 label,修复前第二个 E0382。
+       ondblclick/onwheel 同款存储型 move 处理器,一并钉住捕获份。 -->
   <view onpointerdown={|| { let _ = label.len(); }}
-        onpointerup={|| { let _ = label.len(); }}></view>
+        onpointerup={|| { let _ = label.len(); }}
+        ondblclick={|_x: f32, _y: f32| { let _ = label.len(); }}
+        onwheel={|_dx: f32, _dy: f32| { let _ = label.len(); false }}></view>
 
   <!-- onpointerdown/up 与 :active 合成路径:合成闭包 `move || { __ac.set(true);
        __ud(); }` 里 __ud/__uu 各按值吞 label,与同块的 bind_style/aria 争所有权

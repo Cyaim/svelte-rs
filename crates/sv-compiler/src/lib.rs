@@ -711,6 +711,26 @@ let n = $state(0);
     }
 
     #[test]
+    fn ondblclick_and_onwheel_compile() {
+        // 双击 |x,y| → set_on_dbl_click;原始滚轮 |dx,dy|->bool → set_on_wheel
+        let src = r#"<script>
+let at = $state((0.0f32, 0.0f32));
+let zoom = $state(1.0f32);
+</script>
+<view>
+  <view ondblclick={|x: f32, y: f32| at = (x, y)}
+        onwheel={|_dx: f32, dy: f32| { zoom += dy * 0.01; true }}></view>
+</view>
+"#;
+        let code = compile(src, "c").expect("应编译成功");
+        assert!(
+            code.contains("set_on_dbl_click") && code.contains("set_on_wheel"),
+            "ondblclick/onwheel 应落地为 set_on_dbl_click/set_on_wheel:\n{code}"
+        );
+        syn::parse_file(&code).unwrap();
+    }
+
+    #[test]
     fn onpointerdown_composes_with_active_pseudo() {
         // 同元素既有 :active 又有 onpointerdown:合成一次设入(既记按压态又调用户回调),
         // 不应各设一次互相覆盖。产物里 set_on_pointer_down 只出现一次。
