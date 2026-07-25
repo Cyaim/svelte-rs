@@ -148,7 +148,7 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 | `mousemove` | ✅ 经 `onpointermove` | **本轮**:shell `CursorMoved` 命中派发,逻辑坐标 |
 | `mouseover`/`mouseout` | ❌ | 与 enter/leave 的区别是冒泡+子元素进出重触发;桌面场景通常 enter/leave 已够 |
 | `dblclick` | ✅ `ondblclick` | **2026-07-25 落地**:`click_streak()` 连击计数上提到每次按下(文本选词共用),第二击命中派发,签名 `\|x, y\|` 逻辑坐标、DOM 序在 click 后;禁用门同点击 |
-| `auxclick`(中键) | ❌ | shell 只派发 `MouseButton::Left`/`Right`,中键落 `_ => {}` |
+| `auxclick`(中键) | ✅ `onauxclick` | **2026-07-25 落地**:`MouseButton::Middle` 命中派发,签名/门与 contextmenu 同构 |
 | `wheel` | ✅ `onwheel` | **2026-07-25 落地**:签名 `\|dx, dy\| -> bool`(逻辑像素、DOM deltaY 口径);**返回 true = 消费**(取消默认滚动,preventDefault 心智,Ctrl+滚轮缩放用),false 时滚动链照走、与 `onscroll` 共存 |
 
 ### 2.2 指针 Pointer

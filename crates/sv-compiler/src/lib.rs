@@ -728,6 +728,13 @@ let zoom = $state(1.0f32);
             "ondblclick/onwheel 应落地为 set_on_dbl_click/set_on_wheel:\n{code}"
         );
         syn::parse_file(&code).unwrap();
+        // 中键同形
+        let aux = compile(
+            "<view><view onauxclick={|_x: f32, _y: f32| ()}></view></view>",
+            "c",
+        )
+        .expect("应编译成功");
+        assert!(aux.contains("set_on_aux_click"), "\n{aux}");
     }
 
     #[test]

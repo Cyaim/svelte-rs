@@ -468,6 +468,8 @@ pub struct RareHandlers {
     pub on_pointer_move: Option<Rc<dyn Fn(f32, f32)>>,
     /// 双击回调,参数是点击处**逻辑坐标** (x, y)。禁用节点不触发(动作类,同点击门)
     pub on_dbl_click: Option<Rc<dyn Fn(f32, f32)>>,
+    /// 中键(辅助键)点击回调,逻辑坐标 (x, y)。禁用节点不触发(动作类)
+    pub on_aux_click: Option<Rc<dyn Fn(f32, f32)>>,
     /// 原始滚轮回调,参数 (dx, dy) 逻辑像素、**DOM deltaY 口径**(正 = 向下/右滚)。
     /// 返回 true = **消费**该次滚轮(取消默认滚动,`preventDefault` 心智——
     /// Ctrl+滚轮缩放这类手势用)。禁用节点仍触发(与 DOM 一致:滚轮掠过禁用
@@ -1642,6 +1644,28 @@ impl Doc {
             .and_then(|n| n.rare.as_ref().and_then(|r| r.on_dbl_click.clone()))
     }
 
+    /// 中键(辅助键)点击回调:参数是点击处逻辑坐标 (x, y)
+    pub fn set_on_aux_click(&self, id: ViewId, f: impl Fn(f32, f32) + 'static) {
+        {
+            let mut inner = self.0.borrow_mut();
+            let Some(n) = inner.nodes.get_mut(id) else {
+                return;
+            };
+            n.rare.get_or_insert_with(Default::default).on_aux_click = Some(Rc::new(f));
+        }
+        self.bump(dirty::DirtyItem::Paint { id });
+    }
+
+    /// 取出中键回调(**禁用节点拿不到**——动作类,与点击同门)
+    pub fn aux_click_handler(&self, id: ViewId) -> Option<Rc<dyn Fn(f32, f32)>> {
+        self.0
+            .borrow()
+            .nodes
+            .get(id)
+            .filter(|n| !n.disabled)
+            .and_then(|n| n.rare.as_ref().and_then(|r| r.on_aux_click.clone()))
+    }
+
     /// 原始滚轮回调:(dx, dy) 逻辑像素、DOM deltaY 口径(正 = 向下/右滚);
     /// 返回 true = 消费(取消默认滚动)
     pub fn set_on_wheel(&self, id: ViewId, f: impl Fn(f32, f32) -> bool + 'static) {
@@ -2288,9 +2312,19 @@ mod tests {
         assert!(!h(0.0, -1.0), "dy<0 不消费(默认滚动继续)");
         assert!(consumed.get());
 
-        // 禁用门:双击(动作类)被挡,滚轮(掠过照滚)不挡
+        // 中键(动作类,同门)
+        let aux = Rc::new(Cell::new(false));
+        {
+            let aux = aux.clone();
+            doc.set_on_aux_click(v, move |_x, _y| aux.set(true));
+        }
+        doc.aux_click_handler(v).expect("应有中键回调")(1.0, 2.0);
+        assert!(aux.get());
+
+        // 禁用门:双击/中键(动作类)被挡,滚轮(掠过照滚)不挡
         doc.set_disabled(v, true);
         assert!(doc.dbl_click_handler(v).is_none(), "禁用节点不应派发双击");
+        assert!(doc.aux_click_handler(v).is_none(), "禁用节点不应派发中键");
         assert!(doc.wheel_handler(v).is_some(), "禁用节点滚轮照常");
     }
 

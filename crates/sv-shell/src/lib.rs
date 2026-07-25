@@ -1279,6 +1279,35 @@ impl Pane {
                     h(lx, ly);
                 }
             }
+            // 中键(auxclick):命中派发,逻辑坐标;禁用门在 getter 收口
+            WindowEvent::MouseInput {
+                state: ElementState::Pressed,
+                button: MouseButton::Middle,
+                ..
+            } => {
+                let scale = self.window.scale_factor();
+                let (lx, ly) = (
+                    (self.cursor.0 / scale) as f32,
+                    (self.cursor.1 / scale) as f32,
+                );
+                let target = self
+                    .layout
+                    .placed
+                    .iter()
+                    .enumerate()
+                    .rev()
+                    .find(|(i, p)| {
+                        self.layout.hit_allowed(*i)
+                            && p.hit(lx, ly)
+                            && self.doc.aux_click_handler(p.id).is_some()
+                    })
+                    .map(|(_, p)| p.id);
+                if let Some(id) = target
+                    && let Some(h) = self.doc.aux_click_handler(id)
+                {
+                    h(lx, ly);
+                }
+            }
             // OS 文件拖入(报告 29 §3 事件面 #1):窗口级回调(winit 不给光标
             // 坐标)。多文件 = 逐文件各一次事件
             WindowEvent::DroppedFile(path) => {
