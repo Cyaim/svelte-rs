@@ -18,6 +18,9 @@ use sv_reactive::{RootHandle, create_root, derived, effect, on_cleanup, untrack}
 
 pub mod anim;
 pub mod dirty;
+/// 矢量图标内容原语(SVG path 解析 + 图标节点;A3)
+pub mod icon;
+pub use icon::{IconData, IconSeg, parse_svg_path};
 pub mod focus;
 pub mod input;
 pub mod overlay;
@@ -381,6 +384,10 @@ pub enum ElementKind {
     /// 前端标签同理叫 `<animation>` 不叫 `<pag>`:**标签描述用途,不绑格式**
     /// (`textarea` 是同款先例:前端有 `Tag::TextArea`,运行时只有一个 kind)。
     Animation,
+    /// 矢量图标叶子(A3 图标管线):内容在 [`ViewNode::icon`](路径段,
+    /// 场景树自持,**不走注册表**——与 Animation 不同,图标是静态内容、
+    /// 随 `fg` 上色、尺寸缺省 1em,没有时间轴与格式分派,不该共用 kind)
+    Icon,
 }
 
 /// 动画叶子的载荷。
@@ -522,6 +529,8 @@ pub struct ViewNode {
     pub on_pointer_leave: Option<Rc<dyn Fn()>>,
     /// 焦点变化回调(true=获焦,false=失焦;`:focus` 伪类接线用)
     pub on_focus_change: Option<Rc<dyn Fn(bool)>>,
+    /// 矢量图标内容(kind = Icon 才有;Box 化冷字段)
+    pub icon: Option<Box<icon::IconData>>,
     /// TextInput 的编辑态(其它元素恒 None;Box 控制节点大小预算)
     pub input: Option<Box<input::InputState>>,
     /// Animation 的载荷(其它元素恒 None;Box 同款,不让 60 字节的动画载荷
@@ -598,6 +607,7 @@ impl Doc {
             on_pointer_up: None,
             on_pointer_leave: None,
             on_focus_change: None,
+            icon: None,
             input: None,
             scroll_x: 0.0,
             scroll_y: 0.0,
@@ -743,6 +753,7 @@ impl Doc {
             on_pointer_up: None,
             on_pointer_leave: None,
             on_focus_change: None,
+            icon: None,
             input: (kind == ElementKind::TextInput).then(Default::default),
             // 与 input 同款:只有对应 kind 才分配
             anim: (kind == ElementKind::Animation).then(|| Box::new(AnimData::placeholder())),
@@ -1735,6 +1746,11 @@ impl Doc {
                     n.text
                 )),
                 ElementKind::TextInput => out.push_str(&format!("{pad}[input \"{}\"]\n", n.text)),
+                // 图标印段数不印坐标:坐标是浮点解析产物,金样怕平台间末位漂
+                ElementKind::Icon => out.push_str(&format!(
+                    "{pad}[icon {} 段]\n",
+                    n.icon.as_ref().map(|i| i.segs.len()).unwrap_or(0)
+                )),
                 // dump 是结构快照,**刻意不印内容句柄** —— 句柄是运行期分配的,
                 // 印出来会让快照随注册顺序变化,金样测试就废了
                 ElementKind::Animation => {
@@ -2839,9 +2855,12 @@ mod memory_probe {
         // :focus 的 pointer_enter/leave/down/up、focus_change)仍直挂,免 Box 解引用。
         // 预算收回 464→400:**新增稀有处理器进 RareHandlers 即可,ViewNode 不再涨**。
         assert!(st <= 192, "Style 超预算: {st}B");
+        // 2026-07-25 400→408:A3 图标内容载荷(icon: Option<Box>,kind 门控
+        // 冷指针 8B)。内容载荷现有 anim/input/icon 三个各 8B——**再加内容
+        // 载荷前先合并成一个 payload enum**(Option<Box<Payload>>),别继续涨
         assert!(
-            vn <= 400,
-            "ViewNode 超预算: {vn}B(新稀有处理器请进 RareHandlers,别加 ViewNode 字段)"
+            vn <= 408,
+            "ViewNode 超预算: {vn}B(新内容载荷先合并 payload enum,见上注释)"
         );
     }
 }

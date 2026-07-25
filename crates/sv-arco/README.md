@@ -5,9 +5,10 @@ Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态
 
 **状态:A1(7)+ A2(6)+ A4(10)+ A5(6)+ A6(3)= 32 组件全部落地
 (离屏 PNG 视觉验收,arco-gallery 可复现)。组件波次 A1–A6 完结,组件面
-无遗留;A3 之 **box-shadow 已落地**(双轨:vello 原生 / CPU 解析式,弹层件已
-回填);A3 之 SVG 图标管线(调研 26 标注"隐形深坑":usvg 描边转填充 +
-HiDPI 光栅 + 按需编入)仍是渲染基建待办,降级口径照旧。**
+无遗留;**A3 两翼(box-shadow + SVG 图标管线)均已落地**:阴影双轨(vello 原生 /
+CPU 解析式)+ 图标管线(自研 path 解析含弧转贝塞尔,walk 过"隐形深坑"的
+核心段;矢量走既有 fill_path/stroke_path 动词,无 usvg 依赖、不预光栅
+——HiDPI 天然无损)。D 轨道的调研 26 计划面(A0–A6)至此**全部完结**。**
 
 ## 组件清单与波次
 
@@ -46,8 +47,11 @@ Comment / PageHeader(低频,后评)。
 
 ## 降级口径(A1 阶段,预期管理)
 
-- **无图标**:`fill_path` 动词已在,但 SVG 图标编译期管线(A3)未接;
-  可关闭 Tag 的 ✕、loading 转圈等先用字形字符或缺省。
+- ~~无图标~~ **图标管线已落地**(2026-07-25,A3):sv-ui `parse_svg_path`
+  (M/L/H/V/C/S/Q/T/A/Z 全集 + 弧转贝塞尔)+ `ElementKind::Icon` 节点
+  (fg 上色、1em 缺省)+ `sv_arco::icons` 八枚(线性/填充两系,vendored
+  2.66.16 原文)。Alert 状态图标、Modal ✕ 已回填;**限制**:button 是文本
+  叶子不能含子节点,Select/Dropdown 的 ▾ 仍是字形。
 - ~~无阴影~~ **box-shadow 已落地**(2026-07-25,A3 阴影半场):弹层件
   (Dropdown/Select/Popconfirm/Message)已回填 shadow2-down。
 - **单字重**:标题 500/600 字重等 fontique 字重选择接线,当前全 regular。

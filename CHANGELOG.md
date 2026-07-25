@@ -26,6 +26,17 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **SVG 图标管线(A3 后半场,2026-07-25)——D 轨道 A0–A6 全完结**:
+  sv-ui 新增 `parse_svg_path`(SVG path `d` 全集:M/L/H/V/C/S/Q/T/A/Z、
+  隐式重复、负号/双小数点分隔、弧标志粘连;**弧按 SVG 1.1 F.6 端点→中心
+  参数化拆 ≤90° 段转三次贝塞尔**,arco 真实图标全集 + 圆包围盒契约测试
+  钉住)+ `ElementKind::Icon` 内容节点(fg 继承上色、1em 固有尺寸、
+  dump 印段数);sv-shell 渲染臂走既有 fill_path/stroke_path(线性系圆帽
+  圆角描边,填充系 evenodd),无 usvg 依赖、不预光栅(HiDPI 无损);
+  a11y Role::Image。`sv_arco::icons` 八枚(check/close/down/loading +
+  四枚状态实心圆,vendored 2.66.16);**Alert 状态图标、Modal ✕ 已回填**,
+  gallery 图标展区。像素落墨/树上图标/✕ 关闭真点守卫。ViewNode 400→408
+  (kind 门控内容载荷;下个载荷前先合并 payload enum,注释记账)。
 - **sv-arco A6 数据重件三组件——组件波次 A1–A6 全完结,共 32 组件
   (D 轨道,2026-07-25)**:Table(等分列 flex-grow、表头 gray-2、行分隔
   + hover)、Tree(两级降级版:u64 位掩码展开、叶选中 + (组,叶) 回调)、
