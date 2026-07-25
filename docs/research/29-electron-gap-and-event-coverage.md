@@ -147,9 +147,9 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 | `mouseenter`/`mouseleave` | ✅ 经 `onpointerenter`/`onpointerleave` | shell `update_hover` 派发;Pointer Events 取代 Mouse Events(现代做法) |
 | `mousemove` | ✅ 经 `onpointermove` | **本轮**:shell `CursorMoved` 命中派发,逻辑坐标 |
 | `mouseover`/`mouseout` | ❌ | 与 enter/leave 的区别是冒泡+子元素进出重触发;桌面场景通常 enter/leave 已够 |
-| `dblclick` | ❌ 无事件 | shell 内部有 `click_streak()` 三击计数**仅用于文本选词/全选**,不作 DOM 事件暴露 |
+| `dblclick` | ✅ `ondblclick` | **2026-07-25 落地**:`click_streak()` 连击计数上提到每次按下(文本选词共用),第二击命中派发,签名 `\|x, y\|` 逻辑坐标、DOM 序在 click 后;禁用门同点击 |
 | `auxclick`(中键) | ❌ | shell 只派发 `MouseButton::Left`/`Right`,中键落 `_ => {}` |
-| `wheel` | 🟨 经 `onscroll` | winit `MouseWheel` → 滚动链 `route_wheel_with` → 滚动结果由 `onscroll`(`Fn(f32,f32)`)透出;**无原始 `onwheel`(delta)属性** |
+| `wheel` | ✅ `onwheel` | **2026-07-25 落地**:签名 `\|dx, dy\| -> bool`(逻辑像素、DOM deltaY 口径);**返回 true = 消费**(取消默认滚动,preventDefault 心智,Ctrl+滚轮缩放用),false 时滚动链照走、与 `onscroll` 共存 |
 
 ### 2.2 指针 Pointer
 
@@ -202,7 +202,7 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
 | DOM 事件 | svelte-rs | 说明 |
 |---|---|---|
 | `scroll` | ✅ `onscroll`(`Fn(f32,f32)` 新 (x,y)) | + `bind:scrolly` 双向桥、虚拟化(research/22) |
-| `wheel` | 🟨 见 §2.1 | 无原始 delta 事件 |
+| `wheel` | ✅ `onwheel` | 见 §2.1(2026-07-25) |
 | `scrollend`/`scrollsnapchange` | ❌ / 🟦 | scroll-snap 是 CSS 特性,未做 |
 
 ### 2.8 拖放 Drag & Drop
@@ -248,7 +248,8 @@ examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗*
    `set_on_file_drop(doc, …)` → `FileDropEvent::{Hovered,Dropped,HoveredCancelled}`
    (winit 不带光标坐标的约束落实为 API 形态,不做假坐标)。
 2. ✅ **~~`onpointerdown`/`onpointerup` 模板属性~~**(2026-07-25 落地)——内部回调本已有,此轮 codegen 暴露 + 与 `:active` 合成一次设入;手写拖拽/长按的按下-抬起对。守卫见 open-issues。
-3. **`onwheel` 原始滚轮**（缩放/自定义滚动手势）+ **`ondblclick`**（双击语义已有计数,暴露即可）——**下一步优先**(2 已完,3 无平台坑,比 1 更顺手)。
+3. ✅ **~~`onwheel` 原始滚轮 + `ondblclick`~~**(2026-07-25 落地:onwheel 带
+   消费语义 `-> bool`,ondblclick 复用连击计数)。**事件面 1-3 全落**。
 4. 元素间拖放协议（dataTransfer）、触屏——有前置（拖放设计 / 触屏设备），排后。
 
 ### Electron 面:最大缺口是原生桌面集成

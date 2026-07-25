@@ -1043,6 +1043,26 @@ impl Pane {
                     size.height as f32 / scale as f32,
                 );
                 self.damage.absorb(taken);
+                // onwheel:原始滚轮先于滚动链派发(DOM 口径:正 = 向下/右滚,
+                // 即 winit 的负向)。回调返回 true = 消费(preventDefault 心智,
+                // Ctrl+滚轮缩放类手势),整条默认滚动链跳过
+                let wheel_target = layout
+                    .placed
+                    .iter()
+                    .enumerate()
+                    .rev()
+                    .find(|(i, p)| {
+                        layout.hit_allowed(*i)
+                            && p.hit(lx, ly)
+                            && self.doc.wheel_handler(p.id).is_some()
+                    })
+                    .map(|(_, p)| p.id);
+                if let Some(id) = wheel_target
+                    && let Some(h) = self.doc.wheel_handler(id)
+                    && h(-dx, -dy)
+                {
+                    return;
+                }
                 // winit 正值 = 内容向右/下移 → offset 减
                 if route_wheel_with(
                     &self.doc,
@@ -1135,6 +1155,10 @@ impl Pane {
                     self.drag_scroll = Some((id, grab));
                     return;
                 }
+                // 连击计数**每次按下只算一次**(它有副作用),文本选词与
+                // ondblclick 共用。此前只在输入框分支里算——非输入按压不进
+                // 计数,行为对输入框不变(4px 位移窗把跨控件连击天然排除)
+                let streak = self.click_streak();
                 self.pressed = self
                     .layout
                     .placed
@@ -1174,7 +1198,7 @@ impl Pane {
                             .is_some_and(|n| n.kind == sv_ui::ElementKind::TextInput)
                     }) {
                         let byte = input_caret_at(&self.doc, &p, lx, ly);
-                        match self.click_streak() {
+                        match streak {
                             1 => {
                                 self.doc.set_caret(p.id, byte, false);
                                 // 按下即进入拖选(移动时扩选,松开结束)
@@ -1190,6 +1214,27 @@ impl Pane {
                 }
                 self.sync_ime();
                 self.click();
+                // ondblclick:第二击时命中派发(DOM 序:排在 click 之后)。
+                // 逻辑坐标同 contextmenu;禁用门在 handler getter 收口
+                if streak == 2 {
+                    let target = self
+                        .layout
+                        .placed
+                        .iter()
+                        .enumerate()
+                        .rev()
+                        .find(|(i, p)| {
+                            self.layout.hit_allowed(*i)
+                                && p.hit(lx, ly)
+                                && self.doc.dbl_click_handler(p.id).is_some()
+                        })
+                        .map(|(_, p)| p.id);
+                    if let Some(id) = target
+                        && let Some(h) = self.doc.dbl_click_handler(id)
+                    {
+                        h(lx, ly);
+                    }
+                }
             }
             WindowEvent::MouseInput {
                 state: ElementState::Released,

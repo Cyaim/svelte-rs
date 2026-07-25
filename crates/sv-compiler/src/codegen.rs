@@ -1302,6 +1302,36 @@ impl Cg<'_> {
                     let call = quote! { __doc.set_on_pointer_move(#el, #handler); };
                     ts.extend(self.with_captured_plain(call, scope));
                 }
+                // ondblclick:双击回调,签名 |x: f32, y: f32|(逻辑坐标)。
+                // DOM 序在第二次 click 之后;禁用节点不触发(动作类,同点击门)
+                "ondblclick" => {
+                    let AttrValue::Expr(e) = &attr.value else {
+                        return Err(CompileError::at_offset(
+                            self.source,
+                            attr.offset,
+                            "事件处理器应为 {闭包表达式}(签名 |x: f32, y: f32|)",
+                        ));
+                    };
+                    let handler = self.expr(e, scope, true)?;
+                    let call = quote! { __doc.set_on_dbl_click(#el, #handler); };
+                    ts.extend(self.with_captured_plain(call, scope));
+                }
+                // onwheel:原始滚轮回调,签名 |dx: f32, dy: f32| -> bool
+                // (逻辑像素、DOM deltaY 口径:正 = 向下/右滚)。返回 true =
+                // 消费该次滚轮、取消默认滚动(preventDefault 心智,Ctrl+滚轮
+                // 缩放类手势);false = 默认滚动链照走(与 onscroll 可共存)
+                "onwheel" => {
+                    let AttrValue::Expr(e) = &attr.value else {
+                        return Err(CompileError::at_offset(
+                            self.source,
+                            attr.offset,
+                            "事件处理器应为 {闭包表达式}(签名 |dx: f32, dy: f32| -> bool,true = 消费)",
+                        ));
+                    };
+                    let handler = self.expr(e, scope, true)?;
+                    let call = quote! { __doc.set_on_wheel(#el, #handler); };
+                    ts.extend(self.with_captured_plain(call, scope));
+                }
                 // bind:scrolly:Signal<f32> ↔ 纵向滚动偏移双向桥(调研 22)。
                 // 延后到事件循环末尾发射:桥会链式保留既有 on_scroll,
                 // 与 onscroll 共存时二者都生效
@@ -1438,6 +1468,7 @@ impl Cg<'_> {
                     && !matches!(
                         name,
                         "onclick"
+                            | "ondblclick"
                             | "onpointerenter"
                             | "onpointerleave"
                             | "onpointerdown"
@@ -1449,6 +1480,7 @@ impl Cg<'_> {
                             | "oninput"
                             | "onsubmit"
                             | "onscroll"
+                            | "onwheel"
                             | "oncontextmenu"
                             | "onpointermove"
                     ) =>
@@ -1457,7 +1489,7 @@ impl Cg<'_> {
                         self.source,
                         attr.offset,
                         format!(
-                            "v0 事件支持 onclick/onpointerenter/onpointerleave/onpointerdown/onpointerup/onpointermove/onkeydown/onkeyup/onfocus/onblur/oninput/onsubmit/onscroll/oncontextmenu,收到 `{name}`"
+                            "v0 事件支持 onclick/ondblclick/onpointerenter/onpointerleave/onpointerdown/onpointerup/onpointermove/onkeydown/onkeyup/onfocus/onblur/oninput/onsubmit/onscroll/onwheel/oncontextmenu,收到 `{name}`"
                         ),
                     ));
                 }

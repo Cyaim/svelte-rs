@@ -26,6 +26,12 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **`ondblclick` + `onwheel` 模板事件(Electron 对标 R5 事件面,2026-07-25)**:
+  `ondblclick={|x, y| …}`(双击,逻辑坐标;shell 连击计数上提到每次按下与
+  文本选词共用,DOM 序在 click 后;禁用门同点击)、`onwheel={|dx, dy| -> bool}`
+  (原始滚轮,逻辑像素、DOM deltaY 口径;**返回 true = 消费**取消默认滚动
+  ——preventDefault 心智,Ctrl+滚轮缩放类手势;false 与 `onscroll` 共存)。
+  模板事件属性 14 → **16 个**,报告 29 §3 事件面前三项全落。
 - **全局快捷键 + 运行期动态开窗(Electron 对标 R4,2026-07-25)**:feature
   `global-hotkey`——`hotkey::register_global_hotkey(加速键, 回调)`/
   `unregister_global_hotkey`(窗口无焦点也触发;win/mac/x11,wayland 平台
