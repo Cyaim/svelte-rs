@@ -1316,6 +1316,20 @@ impl Cg<'_> {
                     let call = quote! { __doc.set_on_dbl_click(#el, #handler); };
                     ts.extend(self.with_captured_plain(call, scope));
                 }
+                // onauxclick:中键点击,签名 |x: f32, y: f32|(逻辑坐标)。
+                // 禁用节点不触发(动作类)
+                "onauxclick" => {
+                    let AttrValue::Expr(e) = &attr.value else {
+                        return Err(CompileError::at_offset(
+                            self.source,
+                            attr.offset,
+                            "事件处理器应为 {闭包表达式}(签名 |x: f32, y: f32|)",
+                        ));
+                    };
+                    let handler = self.expr(e, scope, true)?;
+                    let call = quote! { __doc.set_on_aux_click(#el, #handler); };
+                    ts.extend(self.with_captured_plain(call, scope));
+                }
                 // onwheel:原始滚轮回调,签名 |dx: f32, dy: f32| -> bool
                 // (逻辑像素、DOM deltaY 口径:正 = 向下/右滚)。返回 true =
                 // 消费该次滚轮、取消默认滚动(preventDefault 心智,Ctrl+滚轮
@@ -1469,6 +1483,7 @@ impl Cg<'_> {
                         name,
                         "onclick"
                             | "ondblclick"
+                            | "onauxclick"
                             | "onpointerenter"
                             | "onpointerleave"
                             | "onpointerdown"
@@ -1489,7 +1504,7 @@ impl Cg<'_> {
                         self.source,
                         attr.offset,
                         format!(
-                            "v0 事件支持 onclick/ondblclick/onpointerenter/onpointerleave/onpointerdown/onpointerup/onpointermove/onkeydown/onkeyup/onfocus/onblur/oninput/onsubmit/onscroll/onwheel/oncontextmenu,收到 `{name}`"
+                            "v0 事件支持 onclick/ondblclick/onauxclick/onpointerenter/onpointerleave/onpointerdown/onpointerup/onpointermove/onkeydown/onkeyup/onfocus/onblur/oninput/onsubmit/onscroll/onwheel/oncontextmenu,收到 `{name}`"
                         ),
                     ));
                 }
