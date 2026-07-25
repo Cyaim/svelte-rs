@@ -26,6 +26,18 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **sv-arco A2 表单件六组件(D 轨道,2026-07-25)**:Checkbox(bind:checked,
+  行/框皆可点、单点派发不双触发)、Radio(受控)+ RadioGroup(互斥,
+  selected 双向 i32)、Switch(两尺寸,padding+justify 两态滑,无动效版)、
+  Input(fill-2→hover fill-3→**聚焦白底 + primary 描边**,error/warning
+  三态 × 四尺寸,:focus 接线验收)、InputNumber(button 形态步进钳制 +
+  手输解析、非法输入 danger-6 红字、光标不跳的单向回显策略)。全部 vendored
+  上游 token(2.66.16)+ 17 项离屏行为测试 + gallery 展区。
+  顺带两处框架增强:**`{#each}` 容器镜像父 flex 上下文**(sv-ui:direction/
+  gap/align/justify 创建时快照——横排父里的列表此前恒竖排且样式够不着容器,
+  Radio.Group 横排组撞出;keyed 变体同修,守卫
+  `each_container_mirrors_parent_flex_context`);**`.svelte` 的
+  `placeholder={表达式}`**(建树时求值一次,组件 String prop 透传用)。
 - **应用级服务 `sv_shell::app` + 图片剪贴板(Electron 对标 R7–R9,2026-07-25)**:
   `ensure_single_instance(app_id)` + `set_on_second_instance`(Electron
   `requestSingleInstanceLock` + `'second-instance'`;std-only TCP 会合,魔数

@@ -1190,12 +1190,13 @@ impl Cg<'_> {
                         AttrValue::Expr(ExprSrc::Tokens(e)) => {
                             ts.extend(emit::placeholder(&el, e.clone()));
                         }
-                        AttrValue::Expr(ExprSrc::Text { .. }) => {
-                            return Err(CompileError::at_offset(
-                                self.source,
-                                attr.offset,
-                                "placeholder v0 只支持静态字符串",
-                            ));
+                        // `.svelte`:placeholder={表达式} 建树时求值一次设入
+                        // (经 runes 改写,String prop 透传是主用例;**非响应式**
+                        // ——占位符跟随 signal 变化暂无需求,A2 组件透传够用)
+                        AttrValue::Expr(e @ ExprSrc::Text { .. }) => {
+                            let expr = self.expr(e, scope, false)?;
+                            let call = emit::placeholder(&el, quote! { &(#expr) });
+                            ts.extend(self.with_captured_plain(call, scope));
                         }
                     }
                 }

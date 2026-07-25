@@ -30,6 +30,13 @@ include!(concat!(env!("OUT_DIR"), "/divider.rs"));
 include!(concat!(env!("OUT_DIR"), "/alert.rs"));
 include!(concat!(env!("OUT_DIR"), "/typography.rs"));
 include!(concat!(env!("OUT_DIR"), "/link.rs"));
+// A2 表单件
+include!(concat!(env!("OUT_DIR"), "/checkbox.rs"));
+include!(concat!(env!("OUT_DIR"), "/radio.rs"));
+include!(concat!(env!("OUT_DIR"), "/radio_group.rs"));
+include!(concat!(env!("OUT_DIR"), "/switch.rs"));
+include!(concat!(env!("OUT_DIR"), "/input.rs"));
+include!(concat!(env!("OUT_DIR"), "/input_number.rs"));
 
 /// 设计令牌层的再导出(色板算法 + 全局令牌),免得消费方多记一个 crate 名。
 pub use sv_arco_tokens as tokens;
