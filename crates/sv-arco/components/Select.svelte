@@ -16,18 +16,18 @@ let open = $state(false);
 </script>
 
 <view>
-  <view class="box" class:box-open={open} onclick={move || open = !open}>
-    <text class="box-text" class:box-empty={selected < 0}>
-      {if selected >= 0 { options.get(selected as usize).cloned().unwrap_or_default() } else { placeholder.clone() }} ▾
-    </text>
-  </view>
+  <!-- 真 <button> 选框与选项(键盘可开/可选,开即落焦;复核 #84 时改)。
+       button 文本是单行 label,选中文案经插值 -->
+  <button class="box" class:box-open={open} class:box-empty={selected < 0}
+          onclick={move || open = !open}>
+    {if selected >= 0 { options.get(selected as usize).cloned().unwrap_or_default() } else { placeholder.clone() }} ▾
+  </button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label="选择器"
            style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 160">
     {#each options as opt, i}
-      <view class="opt" onclick={move || { selected = i as i32; open = false; }}>
-        <text class="opt-text" class:opt-on={selected == i as i32}>{opt}</text>
-      </view>
+      <button class="opt" class:opt-on={selected == i as i32}
+              onclick={move || { selected = i as i32; open = false; }}>{opt}</button>
     {/each}
   </overlay>
 </view>
@@ -36,16 +36,16 @@ let open = $state(false);
 /*ARCO_TOKENS*/
 
 .box { height: var(--size-default); padding: 0 12px; min-width: 160px;
-  radius: var(--border-radius-small); bg: var(--color-fill-2);
-  direction: row; align-items: center; cursor: pointer;
+  font-size: var(--font-size-body-3);
+  radius: var(--border-radius-small); bg: var(--color-fill-2); fg: var(--color-text-1);
+  cursor: pointer;
   &:hover { bg: var(--color-fill-3); } }
 .box-open { bg: var(--color-bg-2); border: 1px solid var(--primary-6); }
-.box-text { font-size: var(--font-size-body-3); fg: var(--color-text-1); }
 .box-empty { fg: var(--color-text-3); }
 
-.opt { height: 36px; padding: 0 12px; direction: row; align-items: center;
-  cursor: pointer;
-  &:hover { bg: var(--color-fill-2); } }
-.opt-text { font-size: var(--font-size-body-3); fg: var(--color-text-1); }
+.opt { height: 36px; padding: 0 12px; font-size: var(--font-size-body-3);
+  bg: var(--color-bg-2); fg: var(--color-text-1); cursor: pointer;
+  &:hover { bg: var(--color-fill-2); }
+  &:focus { bg: var(--color-fill-2); } }
 .opt-on { fg: var(--primary-6); }
 </style>

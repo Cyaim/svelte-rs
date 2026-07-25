@@ -429,7 +429,13 @@ mod tests {
         doc.focus(btn);
         doc.remove(group); // 删的是祖先容器,焦点在其子树内
         assert_eq!(doc.focused(), None, "被删子树含焦点时应清焦点");
-        assert!(*blurred.borrow(), "清焦点应触发失焦回调");
+        // **静默**清焦——浏览器同款(移除聚焦元素不发 blur 事件)。此前
+        // 照发回调:带 :focus 接线的节点随弹层销毁时,回调写的 __fc 信号
+        // 已随行作用域销毁 → panic(A5 复核查获,点选下拉选项即崩)
+        assert!(
+            !*blurred.borrow(),
+            "销毁路径不应派发失焦回调(节点已亡,DOM 同款静默)"
+        );
         // 焦点在子树外:remove 不动焦点
         let a = doc.create_button("A");
         doc.append(doc.root(), a);

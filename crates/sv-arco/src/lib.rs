@@ -56,23 +56,31 @@ pub fn show_message(
     duration_ms: u64,
 ) {
     let open = sv_reactive::state(true);
-    message(
-        doc,
-        parent,
-        MessageProps {
-            open,
-            text: text.into(),
-            status: status.into(),
-        },
-    );
-    sv_ui::tasks::await_block(
-        doc,
-        parent,
-        move || async move {
+    let text = text.into();
+    let status = status.into();
+    // mount 气泡子树,计时走 tasks::spawn(**不挂树**的完成回调,主线程执行、
+    // 不属于挂载作用域)→ 到点先关 overlay 再 unmount 整体回收,**零残留**。
+    // 复核 #84/#85 的两版教训:直接 await_block 会永久留下包装/计时容器;
+    // 从挂载作用域自己的 effect 里拆自己有自毁风险——完成回调必须在作用域外
+    let mounted = sv_ui::mount(doc, parent, move |d, host| {
+        message(
+            d,
+            host,
+            MessageProps {
+                open,
+                text,
+                status,
+            },
+        );
+    });
+    sv_ui::tasks::spawn(
+        async move {
             std::thread::sleep(std::time::Duration::from_millis(duration_ms));
         },
-        |_, _| {},
-        move |_, _, _| open.set(false),
+        move |_| {
+            open.set(false);
+            mounted.unmount();
+        },
     );
 }
 

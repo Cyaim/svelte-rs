@@ -25,6 +25,7 @@ let illegal = $state(false);
 
 <view class="wrap">
   <button class="stepbtn" class:btn-off={disabled} aria-label="减少"
+          disabled={disabled}
           onclick={move || if !disabled {
               value = (value - step).clamp(min, max);
               text = format!("{}", value);
@@ -39,6 +40,7 @@ let illegal = $state(false);
              }
          }} />
   <button class="stepbtn" class:btn-off={disabled} aria-label="增加"
+          disabled={disabled}
           onclick={move || if !disabled {
               value = (value + step).clamp(min, max);
               text = format!("{}", value);
