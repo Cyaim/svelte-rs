@@ -546,6 +546,13 @@ impl Default for Doc {
 }
 
 impl Doc {
+    /// 本 Doc 的**线程内身份键**(底层 Rc 的指针值)。clone 出的句柄同键、
+    /// 不同 Doc 必不同键。sv-shell 用它做「Doc → 窗口」类注册表(窗口控制/
+    /// 文件拖入回调按窗归属),不参与任何树语义。仅在创建线程内有意义。
+    pub fn key(&self) -> usize {
+        Rc::as_ptr(&self.0) as usize
+    }
+
     pub fn new() -> Self {
         let mut nodes = SlotMap::with_key();
         let root = nodes.insert(ViewNode {

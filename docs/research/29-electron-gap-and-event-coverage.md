@@ -70,19 +70,20 @@
 |---|---|---|---|
 | 多窗口 | `new BrowserWindow()` ×N | ✅ **本轮已补**:`run_multi(vec![(标题, build), …])` 启动即开 N 窗;`App` 拆循环级 + 每窗 `Pane`,`windows: HashMap<WindowId, Pane>` 路由;共享运行时跨窗联动零样板 | sv-shell `run_multi`、`struct Pane`、`examples/multi-window` |
 | 运行期动态开窗 | 随时 `new` | ❌ 无 | `BuildFn` 是 `!Send` 不能走 `EventLoopProxy`;需 thread_local BuildFn 队列 + 无载荷唤醒(已记 open-issues) |
-| 窗口标题 | `setTitle` | 🚧 仅创建时 `run_app/run_multi(title,…)`,无运行期 `set_title` | winit `Window::set_title` 转发即可 |
-| 尺寸 / 位置 | `setBounds/setPosition/setSize` | ❌ 尺寸创建时硬编码 480×400,位置无 API | winit `set_inner_size`/`set_outer_position` |
-| 最小/最大尺寸约束 | `setMinimumSize` | ❌ 无 | winit `set_min_inner_size`/`set_max_inner_size` |
-| 可调整大小 | `resizable` | 🚧 用 winit 默认(可调),无开关 | winit `set_resizable` |
-| 无边框 / 透明 / 置顶 | `frame:false`/`transparent`/`alwaysOnTop` | ❌ 全无 | winit `with_decorations(false)`/`with_transparent`/`WindowLevel::AlwaysOnTop` |
-| 全屏 / 最小化 / 最大化(程序控制) | `setFullScreen`/`minimize`/`maximize` | ❌ 无(仅被动响应 OS 尺寸变化) | winit `set_fullscreen`/`set_minimized`/`set_maximized` |
-| 窗口图标 | `icon` | ❌ 无 | winit `set_window_icon` |
+| 窗口标题 | `setTitle` | ✅ **2026-07-25 落地**(推进本报告 §3):创建时 `WindowOptions.title`,运行期 `WindowCtl::set_title` | sv-shell window.rs;`window_of(doc)` 取控制柄 |
+| 尺寸 / 位置 | `setBounds/setPosition/setSize` | ✅ 同上:`WindowOptions.inner_size/position` + `WindowCtl::set_inner_size/set_outer_position/inner_size/outer_position`(逻辑坐标) | examples/window-ctl |
+| 最小/最大尺寸约束 | `setMinimumSize` | ✅ 同上:`min_inner_size`/`max_inner_size`(创建时 + 运行期) | 同上 |
+| 可调整大小 | `resizable` | ✅ 同上:`WindowOptions.resizable` + `WindowCtl::set_resizable` | 同上 |
+| 无边框 / 透明 / 置顶 | `frame:false`/`transparent`/`alwaysOnTop` | ✅ 同上:`decorations:false`/`transparent`(CPU 后端画不透明底,完整透明合成待 vello)/`always_on_top` + 运行期 `set_decorations/set_always_on_top` | 同上 |
+| 全屏 / 最小化 / 最大化(程序控制) | `setFullScreen`/`minimize`/`maximize` | ✅ 同上:`set_fullscreen(无边框全屏)/set_maximized/set_minimized` + `is_fullscreen/is_maximized`;`WindowCtl::close/set_visible/focus/request_user_attention` 一并有 | 同上 |
+| 窗口图标 | `icon` | ✅ 同上:`icon_rgba`(RGBA8;畸形忽略并 warn)+ 运行期 `set_icon_rgba` | 同上 |
 | 模态子窗 | `modal:true, parent` | 🚧 只有**自绘**模态弹层(overlay `Anchor::WindowCenter`),非独立 OS 窗 | overlay.rs;真原生模态需 winit 子窗 + OS modal |
 | 关最后一窗才退 | 手动管 | ✅ 本轮 `windows.is_empty() → exit`(多窗语义) | sv-shell window_event CloseRequested |
 
-**小结**:多窗体本轮补齐了"能不能开多个窗"这个门槛;但**窗口属性控制面(位置/尺寸约束/
-无边框/透明/置顶/全屏/图标/最小最大化)几乎全空**——而这些几乎全是 winit **已经提供**的
-API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
+**小结**:多窗体本轮补齐了"能不能开多个窗"这个门槛;**窗口属性控制面已于
+2026-07-25 整面落地**(sv-shell window.rs:创建时 `WindowOptions` + 运行期
+`window_of(doc) → WindowCtl`,纯 winit 转发不动内核;映射有单测、注册表有单测、
+examples/window-ctl 演示)。本表剩下的 ❌ 只有**运行期动态开窗**与**真原生模态子窗**。
 
 ### 1.2 原生菜单
 
@@ -110,9 +111,9 @@ API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
 | 剪贴板 | `clipboard`(文本+图片+HTML) | ✅ **文本**(arboard,懒建、失败静默降级;已接 Ctrl+C/X/V 编辑内核)。**无图片剪贴板**(arboard `default-features=false`) | sv-shell `ShellClipboard`、`clipboard_text()`/`set_clipboard_text()` |
 | 打开外部链接/文件 | `shell.openExternal/openPath` | ❌ 无 | 引 `opener` 或 `open` crate |
 | 全局快捷键(无焦点也触发) | `globalShortcut.register` | ❌ 无(现有 `shortcuts` 是**应用内**、窗口获焦时才派发) | 引 `global-hotkey` crate |
-| 多显示器 / 屏幕信息 | `screen.getAllDisplays` | ❌ 无(仅读 `scale_factor` 做 DPI,不枚举显示器) | winit `available_monitors`/`primary_monitor` |
-| OS 文件拖入 | HTML5 drag/drop + `webContents` | ❌ 无(`window_event` 不处理 `DroppedFile`/`HoveredFile`) | winit **已提供** `WindowEvent::DroppedFile/HoveredFile`,转发即可 |
-| 系统主题(暗色) | `nativeTheme` | ❌ 无显式 API | winit theme / `dark-light` crate |
+| 多显示器 / 屏幕信息 | `screen.getAllDisplays` | ✅ **2026-07-25 落地**:`WindowCtl::monitors/current_monitor/primary_monitor` → `MonitorInfo`(名/物理尺寸/位置/scale/刷新率) | sv-shell window.rs |
+| OS 文件拖入 | HTML5 drag/drop + `webContents` | ✅ **2026-07-25 落地**:`set_on_file_drop(doc, …)` → `FileDropEvent::{Hovered,Dropped,HoveredCancelled}`(**窗口级**,winit 不给光标坐标——§3 的订正落实为 API 形态) | examples/window-ctl(拖放区高亮 + 落下记录) |
+| 系统主题(暗色) | `nativeTheme` | ✅ **2026-07-25 落地**:`WindowCtl::theme()` 当前值 + `set_on_theme_change(doc, …)` 变化回调 | 同上 |
 | 电源事件 | `powerMonitor` | ❌ 无 | 平台 API / crate |
 | 无障碍 | Chromium a11y | ✅ **AccessKit** 已接(语义树增量推送、动作派发,research/24) | sv-shell a11y.rs |
 
@@ -242,7 +243,9 @@ API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
 可点击/悬停/获焦/滚动的交互控件，右键与自定义拖拽（pointermove）本轮补上。
 
 **建议补的顺序**(按"手写桌面应用"痛感):
-1. **OS 文件拖入**(`DroppedFile/HoveredFile`,winit 已给)——桌面刚需。**⚠ 补时注意**:winit 的 `DroppedFile` **不带光标坐标**(窗口级事件),无法直接命中到具体节点;要么做**窗口级** drop 回调,要么用最近一次 hover 位置近似命中——不是"转发即可"的纯工程活,是本清单里唯一有平台能力坑的一项。
+1. ✅ **~~OS 文件拖入~~**(2026-07-25 落地):按"窗口级 drop 回调"方案——
+   `set_on_file_drop(doc, …)` → `FileDropEvent::{Hovered,Dropped,HoveredCancelled}`
+   (winit 不带光标坐标的约束落实为 API 形态,不做假坐标)。
 2. ✅ **~~`onpointerdown`/`onpointerup` 模板属性~~**(2026-07-25 落地)——内部回调本已有,此轮 codegen 暴露 + 与 `:active` 合成一次设入;手写拖拽/长按的按下-抬起对。守卫见 open-issues。
 3. **`onwheel` 原始滚轮**（缩放/自定义滚动手势）+ **`ondblclick`**（双击语义已有计数,暴露即可）——**下一步优先**(2 已完,3 无平台坑,比 1 更顺手)。
 4. 元素间拖放协议（dataTransfer）、触屏——有前置（拖放设计 / 触屏设备），排后。
@@ -250,11 +253,13 @@ API,只差在 sv-shell 暴露出来(低风险、无需动内核)。
 ### Electron 面:最大缺口是原生桌面集成
 
 **架构层不追**（web 内容/npm/DevTools 是路线选择）。**该补的桌面外壳集成**，按性价比:
-1. **窗口属性暴露**（位置/尺寸/尺寸约束/无边框/透明/置顶/全屏/图标/最小最大化）——winit **已提供**，纯 sv-shell 暴露，**最低成本最高回报**。
-2. **原生文件/消息对话框**（`rfd`)——桌面刚需，一个 crate。
+1. ✅ **~~窗口属性暴露~~**(2026-07-25 落地,连带 OS 文件拖入/系统主题/多显示器/
+   `close/focus/flash`——sv-shell window.rs,`WindowOptions` + `WindowCtl`,
+   examples/window-ctl)。
+2. **原生文件/消息对话框**（`rfd`)——桌面刚需，一个 crate。**当前最高优先**。
 3. **系统托盘 + 应用菜单 + 原生右键菜单**（`tray-icon`/`muda`)——常驻类应用刚需。
 4. **系统通知**（`notify-rust`)、**打开外部链接**（`opener`)——轻量高频。
-5. **全局快捷键**（`global-hotkey`)、**多显示器信息**（winit `available_monitors`)。
+5. **全局快捷键**（`global-hotkey`)~~、多显示器信息~~(多显示器已随 1 落地)。
 6. 运行期动态开窗、深链/协议、自动更新、代码签名——排后（各有前置）。
 
 **判断**:svelte-rs 距"能替代 Electron 写一个典型桌面工具应用"，**渲染和事件已不是主要

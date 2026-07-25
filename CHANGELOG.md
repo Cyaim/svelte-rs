@@ -26,6 +26,18 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **窗口属性控制面 + OS 文件拖入 + 系统主题 + 多显示器(sv-shell,Electron
+  对标 R1,2026-07-25)**:创建时 [`WindowOptions`](标题/尺寸/最小最大约束/
+  位置/无边框/透明/置顶/全屏/最大化/RGBA 图标),`run_app_with`/`run_multi_with`
+  新入口(旧 `run_app`/`run_multi` 语义不变);运行期 `window_of(doc) → WindowCtl`
+  (set_title/set_inner_size/约束/位置/resizable/decorations/置顶/全屏/最大最小化/
+  显隐/图标/focus/flash/close,逻辑坐标口径);OS 文件拖入
+  `set_on_file_drop`(窗口级,`Hovered/Dropped/HoveredCancelled`);系统亮暗
+  `WindowCtl::theme()` + `set_on_theme_change`;显示器枚举
+  `monitors/current_monitor/primary_monitor → MonitorInfo`。全部是 winit 薄转发,
+  不动内核;离屏路径 `window_of` 恒 None,窗口代码自然短路。sv-ui 新增
+  `Doc::key()`(线程内身份键,注册表用)。演示:examples/window-ctl。
+
 - **sv-arco-tokens:Arco Design 令牌层(调研 26 A0 波次)**:色板算法自
   `@arco-design/color` 0.4.0 逐式移植(HSL 色相路由/构造钳制/JS 舍入/暗色板
   hex 量化四个数值细节全对齐),金样 = 上游仓库自带 jest 断言原文机械提取
