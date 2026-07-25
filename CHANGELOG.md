@@ -26,6 +26,15 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **sv-arco A5 弹层件六组件——计划内组件波次 A0–A5 完结,共 29 组件
+  (D 轨道,2026-07-25)**:Tooltip(sv_ui::tooltip 原语代付 400ms 延时/
+  防抖/a11y)、Dropdown(点击下拉,on_select(i))、Select(单选 selected
+  双向,弹开白底 primary 描边与 Input 聚焦同构)、Modal(居中模态:焦点
+  陷阱/Esc LIFO/点外关闭全由 overlay 原语代付;children 插槽 + 确定/取消)、
+  Message + `show_message`(await_block 计时、完成回调主线程写信号自动
+  消失——线程内响应式约束下的合规定时;锚点降级:overlay 无窗口顶部锚,
+  居中显示已记 README)、Popconfirm(确认气泡 OK/Cancel)。6 项行为测试
+  (真开合/选择回流/回调/定时消失真泵)+ gallery 可交互展区。
 - **sv-arco A4 容器布局件十组件(D 轨道,2026-07-25)**:Card(标题/extra/
   children 插槽 + 46px 头 + 分隔线)、GridRow/GridCol(span 比例列——无
   百分比宽度以 flex-grow 降级,@attach 写入)、List(头 + 行分隔 + hover

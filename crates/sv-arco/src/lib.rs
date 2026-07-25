@@ -37,6 +37,45 @@ include!(concat!(env!("OUT_DIR"), "/radio_group.rs"));
 include!(concat!(env!("OUT_DIR"), "/switch.rs"));
 include!(concat!(env!("OUT_DIR"), "/input.rs"));
 include!(concat!(env!("OUT_DIR"), "/input_number.rs"));
+// A5 弹层件
+include!(concat!(env!("OUT_DIR"), "/tooltip.rs"));
+include!(concat!(env!("OUT_DIR"), "/dropdown.rs"));
+include!(concat!(env!("OUT_DIR"), "/select.rs"));
+include!(concat!(env!("OUT_DIR"), "/modal.rs"));
+include!(concat!(env!("OUT_DIR"), "/message.rs"));
+include!(concat!(env!("OUT_DIR"), "/popconfirm.rs"));
+
+/// 全局提示(Electron/arco `Message.info(...)` 心智):建 `open` 信号、
+/// 渲染 [`MessageProps`] 气泡、`duration_ms` 后自动消失(await_block 计时,
+/// 完成回调在主线程写信号——线程内响应式约束下的合规路径)。
+pub fn show_message(
+    doc: &sv_ui::Doc,
+    parent: sv_ui::ViewId,
+    text: impl Into<String>,
+    status: impl Into<String>,
+    duration_ms: u64,
+) {
+    let open = sv_reactive::state(true);
+    message(
+        doc,
+        parent,
+        MessageProps {
+            open,
+            text: text.into(),
+            status: status.into(),
+        },
+    );
+    sv_ui::tasks::await_block(
+        doc,
+        parent,
+        move || async move {
+            std::thread::sleep(std::time::Duration::from_millis(duration_ms));
+        },
+        |_, _| {},
+        move |_, _, _| open.set(false),
+    );
+}
+
 // A4 容器布局件
 include!(concat!(env!("OUT_DIR"), "/card.rs"));
 include!(concat!(env!("OUT_DIR"), "/grid_row.rs"));
