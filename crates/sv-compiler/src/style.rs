@@ -258,13 +258,17 @@ pub fn parse_style_block(
         } else {
             sheet.elements.entry(name.clone()).or_default()
         };
+        // 伪类规则头里不许再嵌套伪类(`.x:active { &:hover {} }` 会把 hover
+        // 悄悄并进类的 hover 槽——语义混乱,四个头统一拒绝;复核 #91 把
+        // 原本只装在 hover 头上的这道防线补齐到全部)
+        if pseudo.is_some()
+            && (hover.is_some() || active.is_some() || focus.is_some() || disabled.is_some())
+        {
+            return Err(p.err(body_rel, "伪类规则里不能再嵌套伪类"));
+        }
         let (base_slot, msg) = match pseudo {
             Some("hover") => {
-                hover = Some(match hover {
-                    // `.x:hover { &:hover {} }` 无意义,直接拒绝
-                    Some(_) => return Err(p.err(body_rel, "伪类规则里不能再嵌套伪类")),
-                    None => base.clone(),
-                });
+                hover = Some(base.clone());
                 (None, "hover")
             }
             Some("active") => {

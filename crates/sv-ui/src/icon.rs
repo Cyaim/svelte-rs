@@ -134,11 +134,6 @@ impl<'a> PathLexer<'a> {
         }
     }
 
-    /// 后面还有坐标吗(隐式重复判断)
-    fn has_more_coords(&mut self) -> bool {
-        self.skip_sep();
-        matches!(self.s.get(self.pos), Some(c) if c.is_ascii_digit() || *c == b'+' || *c == b'-' || *c == b'.')
-    }
 }
 
 /// 端点参数化弧 → 三次贝塞尔序列(SVG 1.1 附录 F.6;拆 ≤90° 段)。
@@ -258,6 +253,10 @@ pub fn parse_svg_path(d: &str) -> Result<Vec<IconSeg>, String> {
             cmd = b'L'; // 隐式重复:M 的后续坐标是 L
         } else if cmd == b'm' {
             cmd = b'l';
+        } else if cmd == b'Z' || cmd == b'z' {
+            // Z 无参,不存在隐式重复——`Z5` 这类病态输入必须报错;
+            // 放进 Z 臂会零消费 token 死循环(复核 #91 查获)
+            return Err(format!("位置 {} 处 Z 后不应有参数", lx.pos));
         }
         let rel = cmd.is_ascii_lowercase();
         let up = cmd.to_ascii_uppercase();
@@ -354,10 +353,6 @@ pub fn parse_svg_path(d: &str) -> Result<Vec<IconSeg>, String> {
         }
         last_cubic_ctrl = new_cubic_ctrl;
         last_quad_ctrl = new_quad_ctrl;
-        // Z 后可能直接跟数字?规范不允许,忽略此病态
-        if up != b'Z' && !lx.has_more_coords() {
-            continue;
-        }
     }
     Ok(out)
 }
@@ -436,5 +431,10 @@ mod tests {
         assert!(parse_svg_path("M0 0a1 1 0 011 1").is_ok(), "弧标志粘连");
         assert!(parse_svg_path("M0 0X9").is_err(), "未知命令应报错");
         assert!(parse_svg_path("L1 2").is_ok(), "非 M 开头(宽容:当前点起于原点)");
+        // 复核 #91:Z 后跟数字曾零消费死循环——必须**立即**报错
+        assert!(parse_svg_path("M0 0Z5").is_err(), "Z 带参应报错(修前死循环)");
+        assert!(parse_svg_path("M0 0z-1z").is_err(), "z 带参同样");
+        assert!(parse_svg_path("M0 0L1 2Z").is_ok(), "正常 Z 收尾不受影响");
+        assert!(parse_svg_path("M0 0ZM1 1Z").is_ok(), "Z 后接新子路径合法");
     }
 }
