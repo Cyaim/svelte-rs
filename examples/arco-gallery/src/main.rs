@@ -8,8 +8,9 @@
 
 use std::rc::Rc;
 use sv_arco::{
-    DropdownProps, ModalProps, PopconfirmProps, SelectProps, TooltipProps, dropdown, modal,
-    popconfirm, select, show_message, tooltip,
+    DatePickerProps, DropdownProps, ModalProps, PopconfirmProps, SelectProps, TableProps,
+    TooltipProps, TreeProps, date_picker, dropdown, modal, popconfirm, select, show_message, table,
+    tooltip, tree,
     AlertProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, DividerProps, GridColProps,
     GridRowProps, InputNumberProps, InputProps, LinkProps, ListProps, MenuProps, PaginationProps,
     ProgressProps, RadioGroupProps, SkeletonProps, StepsProps, SwitchProps, TabsProps, TagProps,
@@ -95,7 +96,7 @@ fn gallery(doc: &Doc, root: ViewId) {
         },
     );
 
-    let title = doc.create_text("sv-arco · A1 静态 + A2 表单 + A4 容器 + A5 弹层(arco.design 对齐)");
+    let title = doc.create_text("sv-arco · A1–A6 全波次 32 组件(arco.design 对齐)");
     doc.append(page, title);
     doc.set_style(
         title,
@@ -737,6 +738,53 @@ fn gallery(doc: &Doc, root: ViewId) {
         });
         doc.set_on_click(btn_open, move || modal_open.set(true));
     }
+    // ==== A6 数据重件 ====
+    let row = section(doc, page, "Table(表头 + 等分列 + 行分隔)");
+    {
+        let host = doc.create_view();
+        doc.append(row, host);
+        doc.update_style(host, |s| {
+            s.width = Some(420.0);
+            s.align_items = AlignItems::Stretch;
+        });
+        table(
+            doc,
+            host,
+            TableProps {
+                columns: vec!["姓名".into(), "年龄".into(), "城市".into()],
+                rows: vec![
+                    vec!["甲".into(), "30".into(), "北京".into()],
+                    vec!["乙".into(), "25".into(), "上海".into()],
+                    vec!["丙".into(), "35".into(), "深圳".into()],
+                ],
+            },
+        );
+    }
+
+    let row = section(doc, page, "Tree(两级,展开/收起 + 选中)");
+    tree(
+        doc,
+        row,
+        TreeProps {
+            groups: vec![
+                ("前端".into(), vec!["组件库".into(), "编译器".into()]),
+                ("后端".into(), vec!["渲染壳".into()]),
+            ],
+            on_select: Rc::new(|g, l| println!("选了 组{g} 叶{l}")),
+        },
+    );
+
+    let row = section(doc, page, "DatePicker(内联月面板,2026-07)");
+    date_picker(
+        doc,
+        row,
+        DatePickerProps {
+            year: 2026,
+            month: 7,
+            on_pick: Rc::new(|y, m, d| println!("选了 {y}-{m:02}-{d:02}")),
+        },
+    );
+
     {
         let d2 = doc.clone();
         let btn_msg = doc.create_button("发 Message");
@@ -761,7 +809,7 @@ fn main() {
             .get(i + 1)
             .cloned()
             .unwrap_or_else(|| "arco-gallery.png".into());
-        sv_shell::render_to_png(gallery, 1280, 6600, 2.0, &path).expect("离屏渲染失败");
+        sv_shell::render_to_png(gallery, 1280, 8000, 2.0, &path).expect("离屏渲染失败");
         println!("已渲染到 {path}");
         return;
     }

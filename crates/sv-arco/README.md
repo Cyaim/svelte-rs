@@ -3,9 +3,10 @@
 Arco Design 风格组件库(调研 26 的落地),`.svelte` 单文件组件形态,
 设计令牌来自 [`sv-arco-tokens`](../sv-arco-tokens/)。
 
-**状态:A1(7)+ A2(6)+ A4(10)+ A5(6)= 29 组件全部落地
-(离屏 PNG 视觉验收,arco-gallery 可复现)。计划内组件波次 A0–A5 完结;
-A6 数据重件(Table/Tree/DatePicker)按调研 26 口径「另计」,不在本清单。**
+**状态:A1(7)+ A2(6)+ A4(10)+ A5(6)+ A6(3)= 32 组件全部落地
+(离屏 PNG 视觉验收,arco-gallery 可复现)。组件波次 A1–A6 完结,组件面
+无遗留;A3(SVG 图标管线 + box-shadow)是 sv-shell 渲染基建轨道(调研 26
+估 4–7 人周、标注"隐形深坑"),按已文档化的降级口径先行,不属组件清单。**
 
 ## 组件清单与波次
 
@@ -31,7 +32,11 @@ A6 数据重件(Table/Tree/DatePicker)按调研 26 口径「另计」,不在本�
   Modal(居中模态,焦点陷阱/Esc/点外关由 overlay 原语代付,children 插槽)、
   Message(`show_message` 编排:await_block 计时主线程回落,自动消失;
   **锚点降级**:无窗口顶部锚,居中显示)、Popconfirm(确认气泡)
-- **A6 数据重件**:Table、Tree、DatePicker 族
+- **A6 数据重件 ✅**(2026-07-25):Table(字符串格 + 等分列 flex-grow +
+  表头 gray-2 + 行分隔/hover;无排序/筛选/固定列)、Tree(**两级**降级:
+  组展开位掩码 u64——组数上限 64 超出恒展开;叶选中 primary-1 底 + 回调;
+  无递归/勾选/拖拽)、DatePicker(内联月面板:纯算术历法〔蔡勒〕+ 月导航
+  跨年进位 + 选日回调;无输入框触发/范围/时间)
 
 **承诺边界(不做/远期)**:Affix / BackTop / Anchor(文档流滚动锚点语义,
 桌面无对应)、Watermark、Carousel / Image / Upload / Avatar-图片态(图片
