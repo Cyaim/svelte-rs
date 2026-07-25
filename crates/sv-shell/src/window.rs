@@ -6,9 +6,9 @@
 //!   `WindowAttributes`(纯映射 → 单测钉死,无需真窗);
 //! - [`WindowCtl`] —— **运行期**控制柄,按 Doc 归属查询([`window_of`]),
 //!   方法全是对 winit `Window` 的薄转发(逻辑坐标口径,与模板层一致);
-//! - 窗口级事件回调 —— [`set_on_file_drop`](OS 文件拖入,winit `DroppedFile`
+//! - 窗口级事件回调 —— [`set_on_file_drop`] (OS 文件拖入,winit `DroppedFile`
 //!   **不带光标坐标**,故是窗口级而非节点级;报告 29 §3 事件面 #1)与
-//!   [`set_on_theme_change`](系统亮暗切换)。
+//!   [`set_on_theme_change`] (系统亮暗切换)。
 //!
 //! 注册表都是 thread_local(响应式同款单线程模型):Pane 创建时登记
 //! 「Doc key → Arc&lt;Window&gt;」,关窗注销;回调按 Doc key 挂,窗还没建好时

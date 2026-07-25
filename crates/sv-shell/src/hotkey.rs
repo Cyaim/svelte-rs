@@ -3,7 +3,7 @@
 //! **窗口无焦点也触发**(区别于应用内 shortcuts 层——那个要窗口获焦)。
 //! 平台面:win / mac / linux-x11;**wayland 不支持**(平台现实,注册失败
 //! 返回 false + warn)。事件与菜单同模式:OS 把热键消息投进事件循环,
-//! `about_to_wait` 批末统一泵出([`pump_hotkey_events`]),按 id 路由。
+//! `about_to_wait` 批末统一泵出(`pump_hotkey_events`,crate 内部),按 id 路由。
 //!
 //! 快捷键语法与菜单加速键一致(如 `"Ctrl+Shift+K"`、`"CmdOrCtrl+Q"`)。
 

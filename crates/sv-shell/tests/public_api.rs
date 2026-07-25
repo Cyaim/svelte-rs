@@ -126,3 +126,29 @@ fn painter_can_be_implemented_by_a_downstream_crate() {
     );
     assert_eq!((b.images, b.paths), (1, 1));
 }
+
+/// 窗口控制面(Electron 对标 R1/R4)从外部 crate 可命名、可构造 ——
+/// 防"pub 类型困在私有模块"重演(WindowOptions 的字段也得是可达的)
+#[test]
+fn window_api_is_nameable_from_outside_the_crate() {
+    let opts = sv_shell::WindowOptions {
+        title: "外部视角".into(),
+        inner_size: Some((640.0, 480.0)),
+        min_inner_size: Some((320.0, 240.0)),
+        always_on_top: true,
+        ..Default::default()
+    };
+    assert_eq!(opts.title, "外部视角");
+    assert!(opts.resizable, "Default 应可调大小");
+
+    // 事件类型可命名、可模式匹配
+    let ev = sv_shell::FileDropEvent::Dropped(std::path::PathBuf::from("a.txt"));
+    assert!(matches!(ev, sv_shell::FileDropEvent::Dropped(_)));
+    let theme = sv_shell::ColorTheme::Dark;
+    assert_ne!(theme, sv_shell::ColorTheme::Light);
+
+    // 离屏(无窗)下查询面全是安全 no-op
+    let doc = sv_ui::Doc::new();
+    assert!(sv_shell::window_of(&doc).is_none());
+    assert!(!sv_shell::open_window(sv_shell::WindowOptions::default(), |_, _| {}));
+}

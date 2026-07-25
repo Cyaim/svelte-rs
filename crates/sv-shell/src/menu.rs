@@ -1,17 +1,17 @@
 //! 原生菜单(Electron `Menu` 对标;feature `menu`,muda 后端)。
 //!
-//! 两个入口:
-//! - [`set_app_menu`] —— 窗口菜单栏(Windows)/ 应用菜单(macOS,全局一份);
-//! - [`show_context_menu`] —— **原生**右键菜单(配 `oncontextmenu` 事件用;
+//! 两个入口(本页下方):
+//! - `set_app_menu` —— 窗口菜单栏(Windows)/ 应用菜单(macOS,全局一份);
+//! - `show_context_menu` —— **原生**右键菜单(配 `oncontextmenu` 事件用;
 //!   自绘 overlay 菜单仍在,要统一视觉用自绘、要系统外观用这个)。
 //!
 //! **Linux 不支持**(muda 的菜单栏只接 gtk 窗,winit 非 gtk):调用返回
 //! false + `log::warn!`,应用照常跑——与 GNOME 桌面"应用没有菜单栏"的
 //! 现实一致,linux 上请用自绘 overlay 菜单。
 //!
-//! 菜单项声明是纯数据 [`MenuEntry`](可单测);点击经 muda 的事件通道在
-//! 事件循环 `about_to_wait` 里统一泵出([`pump_menu_events`]),按 **id 归属**
-//! 路由到注册时给的回调——回调里写 signal 即可驱动 UI(帧对齐照常)。
+//! 菜单项声明是纯数据 `MenuEntry`(可单测);点击经 muda 的事件通道在
+//! 事件循环 `about_to_wait` 里统一泵出(`pump_menu_events`,crate 内部),
+//! 按 **id 归属**路由到注册时给的回调——回调里写 signal 即可驱动 UI(帧对齐照常)。
 //!
 //! 已知限制(v0):Windows 下菜单**加速键的按键触发**需要往消息循环里接
 //! `TranslateAcceleratorW`,未接——加速键会显示在菜单上,按键请用应用内
@@ -166,6 +166,10 @@ fn hwnd_of(window: &winit::window::Window) -> Option<isize> {
 
 /// 设置窗口菜单栏(Windows:该 Doc 所属窗;macOS:应用级全局菜单,后设胜)。
 /// 成功 true;linux / 离屏(无窗)false + warn。回调收到被点项的 id。
+/// 同窗重复调用 = 整体替换(Windows `SetMenu` 语义)。
+///
+/// **多窗注意**:muda 的事件通道只带 item id 不带窗口——**多个窗的菜单请用
+/// 各自不重复的 id**(如 `"a:open"`/`"b:open"`),同 id 会路由到先注册的窗。
 ///
 /// Electron 对标:`Menu.setApplicationMenu(Menu.buildFromTemplate(...))`
 pub fn set_app_menu(doc: &Doc, entries: &[MenuEntry], on_action: impl Fn(&str) + 'static) -> bool {
@@ -292,18 +296,9 @@ pub(crate) fn pump_menu_events() {
     while let Ok(ev) = muda::MenuEvent::receiver().try_recv() {
         let id: &str = ev.id.as_ref();
         // 归属查找一律「clone 出回调、出借用再调」——回调里可能再
-        // set_app_menu/show_context_menu(改这些注册表),持借用调会 RefCell panic
-        let app = APP_MENUS.with(|m| {
-            m.borrow()
-                .values()
-                .find(|reg| reg.ids.contains(id))
-                .map(|reg| reg.handler.clone())
-        });
-        if let Some(h) = app {
-            h(id);
-            continue;
-        }
-        // 右键菜单(最近一次)
+        // set_app_menu/show_context_menu(改这些注册表),持借用调会 RefCell panic。
+        // **路由次序:右键 → 应用菜单 → 托盘**——右键菜单是"刚弹出的那个",
+        // 与应用菜单共用 id(如都叫 "copy")时必须它先接,否则被菜单栏截胡
         let ctx = CONTEXT.with(|c| {
             c.borrow()
                 .as_ref()
@@ -311,6 +306,16 @@ pub(crate) fn pump_menu_events() {
                 .map(|reg| reg.handler.clone())
         });
         if let Some(h) = ctx {
+            h(id);
+            continue;
+        }
+        let app = APP_MENUS.with(|m| {
+            m.borrow()
+                .values()
+                .find(|reg| reg.ids.contains(id))
+                .map(|reg| reg.handler.clone())
+        });
+        if let Some(h) = app {
             h(id);
             continue;
         }
