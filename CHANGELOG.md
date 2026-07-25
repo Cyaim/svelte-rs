@@ -26,6 +26,14 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **`:disabled` 伪类样式 + Message 顶部锚(2026-07-25)**:`:disabled`
+  按 open-issues Phase 2 预记方案落地——元素级镜像信号 `__dis` 随
+  `disabled={表达式}` 的 effect 同步,样式重算尾追垫最后(盖过 hover/
+  active/focus,浏览器直觉),规则头与嵌套 `&:disabled` 两形态;
+  Input.svelte 迁伪类作首个真组件验收。overlay 新增 `Anchor::WindowTop`
+  (顶部居中距顶 24)+ 模板 `anchor="top"`,Message 迁顶部(A5 锚点降级
+  清账)。arco 降级清单仅存字重(fontique,R3)与动效(transition,C2)
+  两项框架路线项。
 - **SVG 图标管线(A3 后半场,2026-07-25)——D 轨道 A0–A6 全完结**:
   sv-ui 新增 `parse_svg_path`(SVG path `d` 全集:M/L/H/V/C/S/Q/T/A/Z、
   隐式重复、负号/双小数点分隔、弧标志粘连;**弧按 SVG 1.1 F.6 端点→中心
