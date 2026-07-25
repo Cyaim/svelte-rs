@@ -18,10 +18,10 @@ fn build(doc: &Doc, root: ViewId) {
 
     // 系统主题(当前值 + 变化跟随)
     let theme = state(String::from("(未知)"));
-    if let Some(ctl) = sv_shell::window_of(doc) {
-        if let Some(t) = ctl.theme() {
-            theme.set(format!("{t:?}"));
-        }
+    if let Some(ctl) = sv_shell::window_of(doc)
+        && let Some(t) = ctl.theme()
+    {
+        theme.set(format!("{t:?}"));
     }
     sv_shell::set_on_theme_change(doc, move |t| theme.set(format!("{t:?}")));
 
