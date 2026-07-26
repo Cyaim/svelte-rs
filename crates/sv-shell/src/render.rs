@@ -1359,7 +1359,8 @@ pub(crate) fn paint_tree_culled(
                     };
                     painter.fill_rounded_rect(x, y, w, h, r * scale, boxc);
                     if n.checked {
-                        let accent = with_opacity(s.fg.unwrap_or(Color::rgb(255, 62, 0)), op);
+                        // 缺省强调色对齐 arco primary-6(旧橙红是 M0 调试遗留)
+                        let accent = with_opacity(s.fg.unwrap_or(Color::rgb(22, 93, 255)), op);
                         let ins = w * 0.25;
                         painter.fill_rounded_rect(
                             x + ins,
@@ -1507,13 +1508,15 @@ pub(crate) fn paint_tree_culled(
                         } else {
                             (content_y, content_h)
                         };
+                        // 光标随文本色(浏览器 caret-color 缺省 = currentColor;
+                        // 旧值示警橙红是 M0 调试遗留,实机清单 A1 连坐换掉)
                         painter.fill_rounded_rect(
                             text_x + caret_lx * scale,
                             cy,
                             (1.5 * scale).max(1.0),
                             ch,
                             0.0,
-                            with_opacity(Color::rgb(255, 62, 0), op),
+                            with_opacity(resolve_fg(inner, p.id), op),
                         );
                     }
 
@@ -1527,9 +1530,12 @@ pub(crate) fn paint_tree_culled(
             painter.pop_clip();
         }
 
-        // 默认焦点环(调研 20:stroke 外扩 2px,宽 2px,accent 定色;
-        // 画在所有节点之后 = 永远在最上层;Painter 零新动词)
-        if let Some(fid) = inner.focused
+        // 默认焦点环(调研 20:stroke 外扩 2px,宽 2px;画在所有节点之后 =
+        // 永远在最上层;Painter 零新动词)。只在 `focus_visible`(键盘导航)
+        // 时画——`:focus-visible` 语义,指针点击获焦不显环(2026-07-26 实机
+        // 清单 A1;定色也从示警橙红换 arco primary-6,红环像报错)
+        if inner.focus_visible
+            && let Some(fid) = inner.focused
             && let Some(p) = placed.iter().find(|p| p.id == fid)
             && cull.is_none_or(|rects| {
                 let ink = crate::damage::PhysRect::outward(p.rect, scale, crate::damage::INK_PAD);
@@ -1549,7 +1555,7 @@ pub(crate) fn paint_tree_culled(
                 p.rect.h * scale + m * 2.0,
                 (radius + 2.0) * scale,
                 2.0 * scale,
-                Color::rgb(255, 62, 0),
+                Color::rgb(22, 93, 255),
             );
         }
     });

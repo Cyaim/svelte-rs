@@ -26,6 +26,15 @@ registry 就位——crates.io 要求 optional 依赖同样已发布)→ sv-shel
 
 ### 新增
 
+- **`examples/arco-pro`:Arco Pro 风格中后台(sv-arco 组合实证,2026-07-26)**:
+  登录页 → 顶栏 + 侧栏菜单 + 五页面(工作台/数据分析/数据列表/表单页/
+  个人中心),登录态与页面切换全走 `if_block` 响应式重建,**32 个 arco 组件
+  全量上场**组合成真实应用形态(指标卡 Grid/手排柱状图/筛选表格/分步表单/
+  权限树/Skeleton 加载位;受控单枚 Radio 的互斥由 if_block 重建表达)。
+  离屏验证面:`--png` 逐页出图;`--flow` **真点登录钮**走通登录页→主布局
+  的端到端交互链(30→217 节点断言 + 点击后出图)。橱窗证"各自能用",
+  这里证"组合成立"。
+
 - **`:disabled` 伪类样式 + Message 顶部锚(2026-07-25)**:`:disabled`
   按 open-issues Phase 2 预记方案落地——元素级镜像信号 `__dis` 随
   `disabled={表达式}` 的 effect 同步,样式重算尾追垫最后(盖过 hover/

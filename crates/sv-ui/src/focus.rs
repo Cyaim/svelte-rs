@@ -205,13 +205,16 @@ pub fn dispatch_key(doc: &Doc, e: &KeyEvent) -> bool {
         return true;
     }
 
-    // ② 导航段
+    // ② 导航段。键盘导航是焦点环显形的唯一入口(`:focus-visible` 语义,
+    // 指针路径由渲染壳置假)——四个分支都要置真,漏一个就是"Tab 进来没环"
     match e.key {
         Key::Tab if e.mods == Mods::NONE => {
+            doc.set_focus_visible(true);
             doc.focus_next();
             return true;
         }
         Key::Tab if e.mods == Mods::SHIFT => {
+            doc.set_focus_visible(true);
             doc.focus_prev();
             return true;
         }
@@ -224,6 +227,7 @@ pub fn dispatch_key(doc: &Doc, e: &KeyEvent) -> bool {
                     doc.overlay_layer_of(f) == Some(crate::OverlayLayer::Popup)
                 }) =>
         {
+            doc.set_focus_visible(true);
             doc.focus_next();
             return true;
         }
@@ -233,6 +237,7 @@ pub fn dispatch_key(doc: &Doc, e: &KeyEvent) -> bool {
                     doc.overlay_layer_of(f) == Some(crate::OverlayLayer::Popup)
                 }) =>
         {
+            doc.set_focus_visible(true);
             doc.focus_prev();
             return true;
         }

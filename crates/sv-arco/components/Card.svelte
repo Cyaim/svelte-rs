@@ -15,15 +15,15 @@ $props {
     bordered: bool = true,
     children: sv_ui::Snippet,
 }
-let has_extra = !extra.is_empty();
 </script>
 
+<!-- extra 恒渲染(空串零宽不可见):包 {#if} 会引入块容器,它在 Row 父里
+     镜像 grow=1 占满剩余宽,extra 变成贴着标题左对齐——head 的
+     space-between 就废了(if_block 包装参与布局,open-issues 有案) -->
 <view class="card" class:card-borderless={!bordered}>
   <view class="head">
     <text class="title">{title}</text>
-    {#if has_extra}
-      <text class="extra">{extra}</text>
-    {/if}
+    <text class="extra">{extra}</text>
   </view>
   <view class="headline" />
   <view class="body">
@@ -34,8 +34,11 @@ let has_extra = !extra.is_empty();
 <style>
 /*ARCO_TOKENS*/
 
+/* stretch 是承重的:head 的 space-between 要有整行余量才成立,headline
+   1px 分隔线要满宽才可见——缺它俩就退化成"extra 贴标题、无分隔线"
+   (2026-07-26 实机清单 B1 的根因) */
 .card { bg: var(--color-bg-2); radius: var(--border-radius-small);
-  border: 1px solid var(--gray-3); }
+  border: 1px solid var(--gray-3); align-items: stretch; }
 .card-borderless { radius: 0px; border: 1px solid var(--color-bg-2); }
 
 .head { height: 46px; padding: 0 16px; direction: row;

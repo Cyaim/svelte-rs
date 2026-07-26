@@ -6,7 +6,9 @@
 // 组件级取值出处:assets/tree-token.less(@arco-design/web-react 2.66.16):
 //   节点行 hover bg fill-2(L8),选中(active)文字 primary-6(L5),
 //   选中底 primary-light-1(L9 highlight)、radius-small(L18)
-//   switcher 箭头字形 ▸/▾(无图标降级),color text-2(L16),距题 10
+//   switcher 箭头字形 ▶/▼(无图标降级;U+25B6/25BC 是 CJK 字体必含档,
+//   小三角 U+25B8/25BE 在 Windows 字体链缺字形画 tofu——实机清单 A4),
+//   color text-2(L16),距题 10
 //        (L20 spacing-5);叶缩进 = switcher 位宽 24
 //   题字 body-3 text-1(L3),行高 32(上游 line-height 布局取视觉常量)
 $props {
@@ -21,7 +23,7 @@ let picked = $state((-1i32, -1i32));
   {#each groups as g, gi}
     <view class="grp">
       <view class="node" onclick={move || expanded = expanded ^ (1u64 << (gi as u32 & 63))}>
-        <text class="switcher">{if (expanded >> (gi as u32 & 63)) & 1 == 1 { "▾" } else { "▸" }}</text>
+        <text class="switcher">{if (expanded >> (gi as u32 & 63)) & 1 == 1 { "▼" } else { "▶" }}</text>
         <text class="title">{g.0.clone()}</text>
       </view>
       {#if (expanded >> (gi as u32 & 63)) & 1 == 1}

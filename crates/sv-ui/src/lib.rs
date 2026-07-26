@@ -563,6 +563,12 @@ pub struct DocumentInner {
     /// 单一焦点点(egui/iced/floem/Masonry/Slint 五家共识;不做成 signal——
     /// 它是树状态,经版本号驱动重绘,全局 signal 会破坏细粒度订阅)
     pub focused: Option<ViewId>,
+    /// 焦点环可见性(CSS `:focus-visible` 语义):**键盘导航**获焦才显环,
+    /// 指针点击获焦不显(浏览器/arco 同款——鼠标用户不被红框追着跑,
+    /// 2026-07-26 实机清单 A1)。焦点本身(`focused`)与此无关:点击获焦
+    /// 照样收键盘事件/画光标,只是不画环。写入口:focus.rs 键盘导航段置真、
+    /// 渲染壳指针路径置假、`blur` 清零。
+    pub focus_visible: bool,
     version: u64,
     on_mutate: Option<Box<dyn Fn()>>,
     /// 本帧的变更日志(见 [`dirty`])。渲染壳 `take_dirty` 走;
@@ -621,6 +627,7 @@ impl Doc {
             root,
             overlays: Vec::new(),
             focused: None,
+            focus_visible: false,
             version: 0,
             on_mutate: None,
             dirty: dirty::DirtyLog::default(),
@@ -1287,6 +1294,27 @@ impl Doc {
         self.0.borrow().focused
     }
 
+    /// 焦点环可见性(`:focus-visible`,字段文档见 [`DocumentInner`])
+    pub fn focus_visible(&self) -> bool {
+        self.0.borrow().focus_visible
+    }
+
+    /// 设焦点环可见性。变更且当前有焦点时记 Paint 脏(环出现/消失都是
+    /// 该节点那一块的重绘)
+    pub fn set_focus_visible(&self, v: bool) {
+        let bump_id = {
+            let mut inner = self.0.borrow_mut();
+            if inner.focus_visible == v {
+                return;
+            }
+            inner.focus_visible = v;
+            inner.focused
+        };
+        if let Some(id) = bump_id {
+            self.bump(dirty::DirtyItem::Paint { id });
+        }
+    }
+
     /// 移焦到指定节点:先旧节点失焦回调、再新节点获焦回调、再 bump
     /// (相等剪枝;节点不存在或**已禁用**则不动——浏览器同款:
     /// 对禁用元素 `focus()` 是 no-op)
@@ -1317,10 +1345,11 @@ impl Doc {
         self.bump(dirty::DirtyItem::Paint { id });
     }
 
-    /// 清焦点(Esc 的默认行为)
+    /// 清焦点(Esc 的默认行为)。焦点环可见性一并清零(无焦点无环)
     pub fn blur(&self) {
         let (old, old_cb) = {
             let mut inner = self.0.borrow_mut();
+            inner.focus_visible = false;
             let Some(old) = inner.focused.take() else {
                 return;
             };

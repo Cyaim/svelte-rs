@@ -23,6 +23,7 @@ members = [
     "examples/overlay-demo",
     "examples/vap-gift",
     "examples/arco-gallery",
+    "examples/arco-pro",
     "examples/multiclosure-check",
     "examples/multi-window",
     "examples/window-ctl",

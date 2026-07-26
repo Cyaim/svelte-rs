@@ -216,6 +216,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "arco-pro"
+version = "0.1.0"
+dependencies = [
+ "sv-arco",
+ "sv-reactive",
+ "sv-shell",
+ "sv-ui",
+]
+
+[[package]]
 name = "arrayref"
 version = "0.3.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
