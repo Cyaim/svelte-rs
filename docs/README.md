@@ -26,8 +26,8 @@ research reports — is currently Chinese-only and linked as-is.
 
 ## Research
 
-Thirty research reports (Chinese) that back the ADRs, 2026-07 — #1-27
-internet-verified, #28-30 verified against this repository itself (#29 also
+Thirty-one research reports (Chinese) that back the ADRs, 2026-07 — #1-27
+internet-verified, #28-31 verified against this repository itself (#29 also
 cross-checks Electron/DOM references online):
 
 | # | Report |
@@ -62,6 +62,7 @@ cross-checks Electron/DOM references online):
 | 28 | [What can you build today without a component kit (usability audit)](research/28-no-arco-usability.md) |
 | 29 | [Gap to Electron + JS/DOM event coverage audit](research/29-electron-gap-and-event-coverage.md) |
 | 30 | [Electron parity & arco kit completion retrospective](research/30-electron-parity-and-arco-completion.md) |
+| 31 | [Post-merge feature recheck & commercialization-distance update](research/31-commercialization-recheck.md) |
 
 ## Conventions
 

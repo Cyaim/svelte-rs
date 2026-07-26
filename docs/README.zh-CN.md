@@ -25,7 +25,7 @@
 
 ## 调研报告
 
-30 份调研报告(2026-07),ADR 的依据——1–27 联网核实,28–30 为仓库自身实证(29 另联网核对 Electron/DOM 参照):
+31 份调研报告(2026-07),ADR 的依据——1–27 联网核实,28–31 为仓库自身实证(29 另联网核对 Electron/DOM 参照):
 
 | # | 报告 |
 |---|---|
@@ -59,6 +59,7 @@
 | 28 | [不用组件库,今天能开发什么(可用性实证)](research/28-no-arco-usability.md) |
 | 29 | [距离 Electron 还差哪些 + JS/DOM 事件覆盖核对](research/29-electron-gap-and-event-coverage.md) |
 | 30 | [Electron 对标与 arco 组件库完成实录](research/30-electron-parity-and-arco-completion.md) |
+| 31 | [#71–#92 合并后功能复核与商用距离更新](research/31-commercialization-recheck.md) |
 
 ## 约定
 
