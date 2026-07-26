@@ -1185,8 +1185,10 @@ impl Pane {
                 {
                     h();
                 }
-                // 点击设焦(Slint focus-on-click 同款);
-                // 空白区点击不清焦点(桌面惯例)
+                // 点击设焦(Slint focus-on-click 同款)。指针获焦**不显焦点环**
+                // (`:focus-visible` 语义,环只属于键盘导航——2026-07-26 实机
+                // 清单 A1:此前点哪儿红框跟到哪儿);点空白**清焦点**(浏览器/
+                // arco 同款,替换掉旧的"桌面惯例不清"裁决——对标物是 web 应用)
                 if let Some(p) = self
                     .layout
                     .placed
@@ -1198,6 +1200,7 @@ impl Pane {
                     })
                     .map(|(_, p)| *p)
                 {
+                    self.doc.set_focus_visible(false);
                     self.doc.focus(p.id);
                     // 输入框:点击处换算字节偏移定光标;连击升级为选词/全选
                     if self.doc.read(|inner| {
@@ -1220,6 +1223,10 @@ impl Pane {
                             }
                         }
                     }
+                } else {
+                    // 点空白清焦点(见上方裁决注释)。弹层点外关闭是另一条
+                    // 独立通道(overlay dismiss),不经这里,互不影响
+                    self.doc.blur();
                 }
                 self.sync_ime();
                 self.click();
@@ -2458,8 +2465,9 @@ mod tests {
         h.frame(false);
     }
 
-    /// 焦点环金样:获焦节点绘制后应多出一条外扩 2px 的 StrokeRect,
-    /// 失焦后命令流回到原样
+    /// 焦点环金样:**键盘可见性下**获焦节点绘制后应多出一条外扩 2px 的
+    /// StrokeRect,失焦后命令流回到原样;指针获焦(focus_visible=false)
+    /// 不画环(`:focus-visible` 语义,实机清单 A1)
     #[test]
     fn recording_painter_focus_ring_golden() {
         let doc = Doc::new();
@@ -2475,7 +2483,16 @@ mod tests {
         let mut plain = RecordingPainter::default();
         paint_tree(&doc, &placed, &mut plain, 1.0);
 
-        doc.focus_next(); // 焦点落到按钮
+        // 指针语义获焦(focus_visible 缺省 false):不画环
+        doc.focus_next();
+        let mut ptr_focused = RecordingPainter::default();
+        paint_tree(&doc, &placed, &mut ptr_focused, 1.0);
+        assert_eq!(
+            ptr_focused.cmds, plain.cmds,
+            "指针获焦(focus_visible=false)不应画焦点环"
+        );
+
+        doc.set_focus_visible(true); // 键盘导航语义
         let mut focused = RecordingPainter::default();
         paint_tree(&doc, &placed, &mut focused, 1.0);
         assert_eq!(
@@ -2572,7 +2589,9 @@ mod tests {
         assert_eq!(glyphs, 3, "placeholder「请输入」三个字形:{:?}", rec.cmds);
 
         // 获焦 + 键入 + 选区:多出选区矩形与光标,外加默认焦点环
+        // (环只在 focus_visible=true 键盘语义下画,金样显式置真)
         doc.focus(input);
+        doc.set_focus_visible(true);
         apply_edit(&doc, input, EditOp::InsertStr("你好".into()));
         apply_edit(&doc, input, EditOp::Move(Caret::Left, true)); // Shift+Left 选"好"
         let mut rec = RecordingPainter::default();
