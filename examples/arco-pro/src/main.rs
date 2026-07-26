@@ -16,12 +16,13 @@
 use std::rc::Rc;
 use sv_arco::{
     AlertProps, BadgeProps, ButtonProps, CardProps, CheckboxProps, DatePickerProps, DividerProps,
-    DropdownProps, InputNumberProps, InputProps, LinkProps, ListProps, MenuProps, ModalProps,
-    PaginationProps, PopconfirmProps, ProgressProps, RadioGroupProps, SelectProps, StepsProps,
-    SwitchProps, TableProps, TabsProps, TagProps, TooltipProps, TreeProps, alert, badge, button,
-    card, checkbox, date_picker, divider, dropdown, input, input_number, link, list, menu, modal,
-    pagination, popconfirm, progress, radio_group, select, show_message, steps, switch, table,
-    tabs, tag, tooltip, tree,
+    DropdownProps, GridColProps, GridRowProps, InputNumberProps, InputProps, LinkProps, ListProps,
+    MenuProps, ModalProps, PaginationProps, PopconfirmProps, ProgressProps, RadioGroupProps,
+    RadioProps, SelectProps, SkeletonProps, StepsProps, SwitchProps, TableProps, TabsProps,
+    TagProps, TooltipProps, TreeProps, TypographyProps, alert, badge, button, card, checkbox,
+    date_picker, divider, dropdown, grid_col, grid_row, input, input_number, link, list, menu,
+    modal, pagination, popconfirm, progress, radio, radio_group, select, show_message, skeleton,
+    steps, switch, table, tabs, tag, tooltip, tree, typography,
 };
 use sv_reactive::{Signal, state};
 use sv_ui::{
@@ -454,53 +455,76 @@ fn main_layout(doc: &Doc, parent: ViewId, page: Signal<i32>, logged_in: Signal<b
 // ================= 页 0:工作台 =================
 
 fn page_dashboard(doc: &Doc, parent: ViewId) {
-    // 欢迎条
+    // 欢迎条(Typography:title-2 + secondary)
     let welcome = panel(doc, parent);
     doc.update_style(welcome, |s| s.gap = 6.0);
-    label(doc, welcome, "欢迎回来,Psyche", 20.0, text_1());
-    label(
+    typography(
         doc,
         welcome,
-        "今天是 2026-07-26,系统运行正常;以下数据为演示数据。",
-        13.0,
-        text_3(),
+        TypographyProps {
+            text: "欢迎回来,Psyche".into(),
+            kind: "title-2".into(),
+        },
+    );
+    typography(
+        doc,
+        welcome,
+        TypographyProps {
+            text: "今天是 2026-07-26,系统运行正常;以下数据为演示数据。".into(),
+            kind: "secondary".into(),
+        },
     );
 
-    // 四张指标卡
-    let stats = hbox(doc, parent);
-    doc.update_style(stats, |s| {
-        s.gap = 12.0;
-        s.align_items = AlignItems::Stretch;
-    });
-    for (title, value, delta, up) in [
-        ("总访问量", "128,932", "+12.5%", true),
-        ("内容生产量", "1,024", "+3.2%", true),
-        ("评论量", "8,462", "-1.8%", false),
-        ("用户增长", "2,315", "+9.7%", true),
-    ] {
-        let tile = vbox(doc, stats);
-        doc.update_style(tile, |s| {
-            s.flex_grow = 1.0;
-            s.bg = Some(Color::WHITE);
-            s.corner_radius = 4.0;
-            s.padding = Edges::all(20.0);
-            s.gap = 8.0;
-        });
-        label(doc, tile, title, 13.0, text_3());
-        label(doc, tile, value, 26.0, text_1());
-        let row = hbox(doc, tile);
-        doc.update_style(row, |s| s.gap = 8.0);
-        tag(
-            doc,
-            row,
-            TagProps {
-                label: delta.into(),
-                color: if up { "green" } else { "red" }.into(),
-                size: "small".into(),
-            },
-        );
-        label(doc, row, "较上周", 12.0, text_3());
-    }
+    // 四张指标卡(Grid 等分四列)
+    let stats_host = vbox(doc, parent);
+    doc.update_style(stats_host, |s| s.align_items = AlignItems::Stretch);
+    grid_row(
+        doc,
+        stats_host,
+        GridRowProps {
+            gutter: 12.0,
+            children: Rc::new(|d: &Doc, p: ViewId| {
+                for (title, value, delta, up) in [
+                    ("总访问量", "128,932", "+12.5%", true),
+                    ("内容生产量", "1,024", "+3.2%", true),
+                    ("评论量", "8,462", "-1.8%", false),
+                    ("用户增长", "2,315", "+9.7%", true),
+                ] {
+                    grid_col(
+                        d,
+                        p,
+                        GridColProps {
+                            span: 1,
+                            children: Rc::new(move |d: &Doc, p2: ViewId| {
+                                let tile = d.create_view();
+                                d.append(p2, tile);
+                                d.update_style(tile, |s| {
+                                    s.bg = Some(Color::WHITE);
+                                    s.corner_radius = 4.0;
+                                    s.padding = Edges::all(20.0);
+                                    s.gap = 8.0;
+                                });
+                                label(d, tile, title, 13.0, text_3());
+                                label(d, tile, value, 26.0, text_1());
+                                let row = hbox(d, tile);
+                                d.update_style(row, |s| s.gap = 8.0);
+                                tag(
+                                    d,
+                                    row,
+                                    TagProps {
+                                        label: delta.into(),
+                                        color: if up { "green" } else { "red" }.into(),
+                                        size: "small".into(),
+                                    },
+                                );
+                                label(d, row, "较上周", 12.0, text_3());
+                            }) as Snippet,
+                        },
+                    );
+                }
+            }) as Snippet,
+        },
+    );
 
     // 内容数据(柱状图)+ 快捷操作
     let row = hbox(doc, parent);
@@ -795,6 +819,7 @@ fn page_analysis(doc: &Doc, parent: ViewId) {
     doc.update_style(dist_host, |s| {
         s.width = Some(380.0);
         s.align_items = AlignItems::Stretch;
+        s.gap = 12.0;
     });
     card(
         doc,
@@ -815,6 +840,25 @@ fn page_analysis(doc: &Doc, parent: ViewId) {
                             vec!["Linux".into(), "14%".into(), "-0.6%".into()],
                             vec!["其他".into(), "7%".into(), "+0.2%".into()],
                         ],
+                    },
+                );
+            }) as Snippet,
+        },
+    );
+    card(
+        doc,
+        dist_host,
+        CardProps {
+            title: "实时明细(拉取中)".into(),
+            extra: String::new(),
+            bordered: false,
+            children: Rc::new(|d: &Doc, p: ViewId| {
+                skeleton(
+                    d,
+                    p,
+                    SkeletonProps {
+                        rows: 3,
+                        width: 320.0,
                     },
                 );
             }) as Snippet,
@@ -1160,6 +1204,35 @@ fn page_form(doc: &Doc, parent: ViewId, msg_host: ViewId) {
     );
     label(doc, r, "篇 / 日", 13.0, text_3());
 
+    let r = form_row(doc, form, "通知方式");
+    {
+        // Radio 是受控单枚(checked 普通 bool):互斥不在组件里,由调用方
+        // 持 signal + if_block 重建表达——正好把"受控"这条消费路径也验上
+        let notify = state(0i32);
+        let pair = move |d: &Doc, p: ViewId, sel: i32| {
+            for (i, name) in ["站内信", "邮件"].iter().enumerate() {
+                let i = i as i32;
+                radio(
+                    d,
+                    p,
+                    RadioProps {
+                        label: (*name).into(),
+                        checked: sel == i,
+                        disabled: false,
+                        on_select: Rc::new(move || notify.set(i)),
+                    },
+                );
+            }
+        };
+        if_block(
+            doc,
+            r,
+            move || notify.get() == 0,
+            move |d, p| pair(d, p, 0),
+            move |d, p| pair(d, p, 1),
+        );
+    }
+
     let r = form_row(doc, form, "自动续期");
     switch(
         doc,
@@ -1399,5 +1472,6 @@ fn main() {
     }
     let mut opts = sv_shell::WindowOptions::titled("Arco Pro · sv-arco 组合实证");
     opts.inner_size = Some((1440.0, 900.0));
-    sv_shell::run_app_with(opts, move |d, r| app(d, r, true, 0)).expect("运行失败");
+    // 窗口模式从登录页进(体验完整流程);离屏出图用 --logged-in 直达各页
+    sv_shell::run_app_with(opts, move |d, r| app(d, r, false, 0)).expect("运行失败");
 }
