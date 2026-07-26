@@ -20,7 +20,7 @@ let open = $state(false);
        button 文本是单行 label,选中文案经插值 -->
   <button class="box" class:box-open={open} class:box-empty={selected < 0}
           onclick={move || open = !open}>
-    {if selected >= 0 { options.get(selected as usize).cloned().unwrap_or_default() } else { placeholder.clone() }} ▾
+    {if selected >= 0 { options.get(selected as usize).cloned().unwrap_or_default() } else { placeholder.clone() }} ▼
   </button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label="选择器"

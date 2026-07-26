@@ -18,7 +18,7 @@ let open = $state(false);
 <view>
   <!-- 真 <button>:键盘可开;选项也是 button → 弹层开自动落焦第一项 +
        Tab/方向键可走(框架 #49 行为,要求 focusable。复核 #84 时改) -->
-  <button class="trigger" onclick={move || open = !open}>{label} ▾</button>
+  <button class="trigger" onclick={move || open = !open}>{label} ▼</button>
   <overlay open={open} anchor="below" gap="4" ondismiss={|| open = false}
            aria-label={label}
            style="padding:4 0; bg:#ffffff; border:1px solid #e5e6eb; radius:4; min-width: 120; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1)">
